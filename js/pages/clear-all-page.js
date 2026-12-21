@@ -3,6 +3,9 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!btn) return;
     btn.addEventListener('click', function (e) {
         try { e.preventDefault(); e.stopPropagation(); } catch (err) { }
+        // Sólo se pregunta cuando lo pulsa una persona: tras guardar un reporte
+        // el propio sistema dispara este botón y ahí no debe interrumpir.
+        if (e.isTrusted && !confirm('¿Borrar todo lo capturado en este formulario?\n\nSe quitarán los datos, las fotos y las firmas.')) return;
 
         var revisionSection = document.getElementById('revision-section');
         var faunaSection = document.getElementById('fauna-section');
@@ -93,9 +96,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         } catch (e) { }
                     });
                 }
-                window.faunaRescateFotos = [];
-                var fotosPreview = document.getElementById('fauna_rescate_fotos_preview');
-                if (fotosPreview) fotosPreview.innerHTML = '';
+                if (window.limpiarFotosFauna) window.limpiarFotosFauna();
             }
         } catch (e) { console.error('Error clearing form fields', e); }
 
@@ -148,8 +149,22 @@ document.addEventListener('DOMContentLoaded', function () {
                 Array.prototype.slice.call(document.querySelectorAll('input[name="fauna_pista"]')).forEach(function (r) {
                     try { r.checked = false; r.disabled = false; } catch (e) { }
                 });
+                Array.prototype.slice.call(faunaSection.querySelectorAll('label.pista-option')).forEach(function (lbl) { lbl.classList.remove('selected'); });
             } catch (e) { }
         }
+
+        // Turno sólo se muestra con un tipo de inspección elegido, y los
+        // desplegables deben volver a su color y texto neutros.
+        try {
+            var formActivo = isRevisionActive ? document.getElementById('report-form') : (isFaunaActive ? document.getElementById('fauna-form') : null);
+            if (formActivo) {
+                var turnoSec = document.getElementById('turno-section');
+                if (isRevisionActive && turnoSec) turnoSec.style.display = 'none';
+                Array.prototype.slice.call(formActivo.querySelectorAll('select')).forEach(function (s) {
+                    if (!s.disabled) s.dispatchEvent(new Event('change', { bubbles: true }));
+                });
+            }
+        } catch (e) { }
 
         if (isRevisionActive) {
             try {
@@ -176,7 +191,7 @@ document.addEventListener('DOMContentLoaded', function () {
         } catch (e) { console.error('Error clearing persisted cache/state', e); }
 
         var original = btn.textContent;
-        btn.textContent = 'Limpiado';
+        btn.textContent = '✓ Formulario limpio';
         setTimeout(function () { btn.textContent = original; }, 1800);
     });
 });

@@ -4,6 +4,9 @@
 
   function getFieldKey(el) {
     if (el.id) return 'id::' + el.id;
+    // Los radios comparten nombre: sin el valor, todos pisaban el mismo registro
+    // y al volver se marcaba la última opción o ninguna.
+    if (el.type === 'radio' && el.name) return 'radio::' + el.name + '::' + el.value;
     if (el.name) return 'name::' + el.name;
     return null;
   }
@@ -82,6 +85,13 @@
               el.disabled = !!rec.disabled && _hasVal;
               el.dispatchEvent(new Event('change', { bubbles: true }));
             } catch (e) {}
+          } else if (k.indexOf('radio::') === 0) {
+            var partes = k.slice(7).split('::');
+            Array.prototype.slice.call(document.getElementsByName(partes[0])).forEach(function (n) {
+              if (n.type !== 'radio' || n.value !== partes.slice(1).join('::') || !rec.checked) return;
+              n.checked = true;
+              n.dispatchEvent(new Event('change', { bubbles: true }));
+            });
           } else if (k.indexOf('name::') === 0) {
             var name = k.slice(6);
             var nodeList = document.querySelectorAll('[name="' + name.replace(/"/g, '\\"') + '"]');

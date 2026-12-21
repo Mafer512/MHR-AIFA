@@ -126,6 +126,8 @@ window.MHRAuthSessionPage = (function () {
                         userInfoEl.addEventListener('click', function (e) {
                             if (e.target.closest('#logout-btn')) return;
                             var open = popup.style.display !== 'none';
+                            // Se mide al abrir: en celular el menú está oculto al iniciar sesión.
+                            popup.style.bottom = (window.innerHeight - userInfoEl.getBoundingClientRect().top) + 'px';
                             popup.style.display = open ? 'none' : 'block';
                             userInfoEl.classList.toggle('admin-open', !open);
                         });
@@ -136,11 +138,6 @@ window.MHRAuthSessionPage = (function () {
                                 userInfoEl.classList.remove('admin-open');
                             }
                         });
-                        // Adjust popup bottom to match actual user section height
-                        setTimeout(function () {
-                            var rect = userInfoEl.getBoundingClientRect();
-                            popup.style.bottom = (window.innerHeight - rect.top) + 'px';
-                        }, 100);
                     } else if (popup) {
                         popup.style.display = 'none';
                     }
@@ -163,9 +160,8 @@ window.MHRAuthSessionPage = (function () {
                         if (reportForm) reportForm.style.display = 'block';
                     } else {
                         if (reportForm) reportForm.style.display = 'none';
-                        if (role !== 'ingenieria') {
-                            alert('Tu usuario (' + role + ') no tiene permisos para llenar reportes.');
-                        }
+                        // El aviso de sólo consulta lo pone MHRViewPermissions dentro de la
+                        // sección; una alerta en cada inicio de sesión sólo estorbaba.
                     }
                 
                     if (window.MHRViewPermissions) window.MHRViewPermissions.aplicar();
@@ -492,7 +488,11 @@ window.MHRAuthSessionPage = (function () {
                 
                         } catch (error) {
                 
-                            errorMsg.textContent = 'Error: ' + error.message;
+                            var detalle = String((error && error.message) || '');
+                            if (/invalid login credentials/i.test(detalle)) detalle = 'Usuario o contraseña incorrectos. Revisa cómo están escritos.';
+                            else if (/banned/i.test(detalle)) detalle = 'Esta cuenta está dada de baja. Consulta al administrador.';
+                            else if (/failed to fetch|network/i.test(detalle)) detalle = 'No hay conexión a Internet. Intenta de nuevo.';
+                            errorMsg.textContent = detalle;
                             errorMsg.style.display = 'block';
                 
                         } finally {

@@ -98,6 +98,7 @@ window.MHRRevisionPage = (function () {
 
             var submitBtn = form.querySelector('button[type="submit"]') || form.querySelector('input[type="submit"]');
             var originalBtnText = '';
+            var pendientesDeGuardar = [];
             if (submitBtn) {
                 originalBtnText = submitBtn.textContent || submitBtn.value;
                 submitBtn.disabled = true;
@@ -225,6 +226,13 @@ window.MHRRevisionPage = (function () {
                 return;
             }
 
+            if (window.MHRFormGuard && !window.MHRFormGuard.confirmar(form, [
+                ['Tipo de inspección', '[name="tipo_inspeccion"]'], ['Turno', '[name="turno"]'], ['Pista', '[name="pista"]']
+            ])) {
+                if (submitBtn) { submitBtn.disabled = false; submitBtn.value = originalBtnText; }
+                return;
+            }
+
             // Validar que cada ítem de seguimiento (del reporte anterior) tenga nueva evidencia fotográfica
             var prefilledCards = Array.prototype.slice.call(document.querySelectorAll('.dynamic-item-card[data-prefilled="1"]'));
             var missingPhotoItems = [];
@@ -349,6 +357,7 @@ window.MHRRevisionPage = (function () {
                     }));
 
                     itemInsertResults.forEach(function (res) {
+                        if (!res.inserted) pendientesDeGuardar.push('Ítem: ' + (res.f.name || 'sin nombre'));
                         if (res.inserted) {
                             insertedItems.push(res.inserted);
                             insertedItemsByFormItemKey[String(res.f.id)] = res.inserted;
@@ -394,6 +403,8 @@ window.MHRRevisionPage = (function () {
                         });
 
                         var photoResults = await Promise.allSettled(photoUploadTasks);
+                        var fotosFallidas = photoResults.filter(function (r) { return r.status !== 'fulfilled' || !r.value; }).length;
+                        if (fotosFallidas) pendientesDeGuardar.push(fotosFallidas + ' foto(s)');
                         var photosToInsert = photoResults
                             .filter(function (r) { return r.status === 'fulfilled' && r.value; })
                             .map(function (r) { return r.value; });
@@ -876,6 +887,15 @@ window.MHRRevisionPage = (function () {
                         submitBtn.disabled = false;
                         if (submitBtn.tagName === 'BUTTON') submitBtn.textContent = originalBtnText;
                         else submitBtn.value = originalBtnText;
+                    }
+                    // Si no se guardó, lo capturado se queda en pantalla para reintentar.
+                    if (!savedReportId) {
+                        alert('El PDF se generó, pero el reporte NO se guardó en el sistema.\n\nTus datos siguen en el formulario: revisa la conexión y vuelve a pulsar "Generar reporte".');
+                        return;
+                    }
+                    if (window.mhr && window.mhr.toast) window.mhr.toast('✅ Reporte ' + folio + ' guardado', 'success');
+                    if (pendientesDeGuardar.length) {
+                        alert('El reporte ' + folio + ' se guardó, pero esto no se pudo subir:\n\n• ' + pendientesDeGuardar.join('\n• ') + '\n\nEl PDF sí lo incluye. Descárgalo como respaldo.');
                     }
                     try {
                         var clearAllBtn = document.getElementById('clear-all-btn');

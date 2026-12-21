@@ -120,7 +120,7 @@
             position: relative;
             transition: background 0.2s, border-color 0.2s;
         }
-        .pista-option input {
+        .pista-options .pista-option input[type="radio"] {
             position: absolute;
             opacity: 0;
             pointer-events: none;
@@ -143,6 +143,10 @@
         input[type="text"],
         input[type="email"],
         input[type="password"],
+        input[type="number"],
+        input[type="date"],
+        input[type="time"],
+        input[type="search"],
         textarea,
         select {
             width: 100%;

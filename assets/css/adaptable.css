@@ -1,0 +1,451 @@
+/* ============================================================================
+   Adaptación a celular y tableta, y remates comunes de los formularios.
+   Se importa al final de main.css para tener la última palabra.
+   ==========================================================================*/
+
+/* ── Remates para todos los tamaños ──────────────────────────────────────── */
+#report-form,
+#fauna-form {
+    margin-top: 22px;
+}
+
+#report-form > input[type="submit"],
+#fauna-form > input[type="submit"] {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 18px;
+    border: none;
+    border-radius: 10px;
+    font: inherit;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+#report-form > input[type="submit"]:disabled,
+#fauna-form > input[type="submit"]:disabled {
+    opacity: .65;
+    cursor: progress;
+}
+
+#pista-change-btn,
+#fauna_pista-change-btn,
+#report-role-reset,
+#fauna_report-authors-reset,
+#fauna_report-role-reset,
+#fauna_report-authors-reset-rescate,
+#fauna_report-role-reset-rescate {
+    padding: 8px 14px;
+    min-height: 36px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--blue);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Flecha de los desplegables dibujada: el carácter se veía caído */
+.mhr-select-chevron,
+.mhr-catalog-toggle > span {
+    font-size: 0;
+}
+
+.mhr-select-chevron::before,
+.mhr-catalog-toggle > span::before {
+    content: '';
+    display: block;
+    width: 6px;
+    height: 6px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+/* Aire entre el nombre del campo y el campo */
+.fauna-tab-content label > .mhr-select,
+.fauna-tab-content label:not(.afac-check):not(.pista-option) > input:not([type="radio"]):not([type="checkbox"]),
+.fauna-tab-content label > textarea,
+.dynamic-item-card label > .mhr-select,
+.dynamic-item-card label > input:not([type="radio"]):not([type="checkbox"]),
+.dynamic-item-card label > textarea {
+    margin-top: 6px !important;
+}
+
+.item-combo-row {
+    flex-wrap: wrap;
+}
+
+/* Dato pendiente que se señala al cancelar el envío */
+.mhr-falta {
+    border-radius: 12px;
+    outline: 3px solid #f59e0b;
+    outline-offset: 4px;
+}
+
+/* Avisos breves */
+#mhr-toasts {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    z-index: 21000;
+    display: grid;
+    gap: 8px;
+    width: min(440px, calc(100vw - 24px));
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.mhr-toast {
+    padding: 12px 16px;
+    border-radius: 10px;
+    background: #1e3a5f;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, .3);
+}
+
+.mhr-toast-success { background: #15803d; }
+.mhr-toast-warning { background: #b45309; }
+
+.sidebar-backdrop { display: none; }
+
+/* ── Celular y tableta: menú como cajón ──────────────────────────────────── */
+@media (max-width: 1024px) {
+    .sidebar {
+        z-index: 8500;
+        width: min(300px, 86vw);
+        height: 100vh;
+        height: 100dvh;
+    }
+
+    .sidebar-tab {
+        min-height: 46px;
+        font-size: 14px;
+        color: rgba(255, 255, 255, .72);
+    }
+
+    .sidebar-group-toggle { min-height: 50px; }
+    .sidebar-group-label { font-size: 14px; }
+    .sidebar-group.open .sidebar-group-body { max-height: 420px; }
+    .sidebar-user-section { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+
+    .sidebar-collapse-btn,
+    .sidebar-logout-btn {
+        width: 44px;
+        height: 44px;
+    }
+
+    body:not(.sidebar-hidden) .sidebar-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 8400;
+        background: rgba(8, 14, 29, .55);
+    }
+
+    #menu-toggle-btn {
+        min-width: 44px;
+        min-height: 44px;
+        z-index: 8300;
+    }
+
+    .main-content { padding-top: 54px; }
+
+    /* Con menos de 16 px el iPhone hace zoom solo al tocar el campo */
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="number"],
+    input[type="date"],
+    input[type="time"],
+    input[type="search"],
+    textarea,
+    select,
+    .mhr-select-trigger,
+    .mhr-dropdown-search,
+    #login-box input,
+    .afac-form input[type="text"],
+    .afac-form input[type="date"],
+    .afac-form input[type="number"],
+    .afac-form textarea {
+        font-size: 16px !important;
+    }
+
+    /* Áreas cómodas para el dedo */
+    .filter-chip,
+    .btn,
+    .firma-btn,
+    .firma-toggle-btn,
+    .item-done,
+    .item-update,
+    .hso-pdf-btn,
+    .hso-mail-btn,
+    .hso-edit-trigger,
+    .hso-edit-report-btn,
+    .hso-delete-report-btn,
+    .fh-pdf-btn {
+        min-height: 40px;
+    }
+
+    .mhr-select-trigger { min-height: 46px; }
+    .mhr-dropdown-option { min-height: 46px; font-size: 15px; }
+    .mhr-catalog-toggle { width: 38px; height: 38px; }
+    .password-toggle { width: 40px; height: 40px; right: 6px; }
+
+    .afac-check {
+        min-height: 34px;
+        font-size: 13.5px;
+    }
+
+    .afac-check input {
+        width: 20px;
+        height: 20px;
+    }
+
+    .afac-check input:checked::after {
+        left: 6px;
+        top: 2px;
+        width: 5px;
+        height: 10px;
+    }
+}
+
+/* ── Historiales y gráficas en celular y tableta ─────────────────────────── */
+@media (max-width: 1024px) {
+    /* ── Historiales: cada fila como tarjeta ── */
+    .mhr-tabla-tarjetas,
+    .mhr-tabla-tarjetas tbody,
+    .mhr-tabla-tarjetas tr,
+    .mhr-tabla-tarjetas td { display: block; }
+
+    .mhr-tabla-tarjetas { min-width: 0 !important; }
+    .mhr-tabla-tarjetas thead { display: none; }
+
+    .mhr-tabla-tarjetas tr {
+        margin-bottom: 12px;
+        padding: 6px 14px;
+        border: 1px solid var(--border) !important;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 1px 4px rgba(12, 30, 62, .06);
+    }
+
+    .mhr-tabla-tarjetas td,
+    #admin-reports-table.mhr-tabla-tarjetas td {
+        padding: 9px 0 !important;
+        border-bottom: 1px solid #eef2f7;
+        font-size: 14px;
+        text-align: left !important;
+        overflow-wrap: anywhere;
+    }
+
+    .mhr-tabla-tarjetas td[data-titulo] {
+        display: grid;
+        grid-template-columns: 108px minmax(0, 1fr);
+        align-items: center;
+        gap: 10px;
+    }
+
+    .mhr-tabla-tarjetas td[data-titulo]::before {
+        content: attr(data-titulo);
+        color: var(--muted);
+        font-family: 'Inter', system-ui, sans-serif;
+        font-size: 11.5px;
+        font-weight: 600;
+    }
+
+    .mhr-tabla-tarjetas td[data-titulo] > * { justify-self: start; }
+    .mhr-tabla-tarjetas td:last-child { border-bottom: none; }
+
+    /* Las leyendas de las gráficas de dona se cortaban */
+    #estadistica-section [style*="minmax(230px"] {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)) !important;
+    }
+}
+
+/* ── Celular y tableta vertical ──────────────────────────────────────────── */
+@media (max-width: 780px) {
+    .main-content { padding: 0 12px 28px; }
+
+    /* Encabezado: barra fija y compacta, con el nombre de la vista y la hora */
+    .report-header {
+        position: sticky;
+        top: 0;
+        z-index: 8200;
+        margin: 0 -12px;
+        padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px 68px;
+        min-height: 60px;
+        flex-direction: column;
+        justify-content: center;
+        align-items: stretch;
+        border-radius: 0;
+        text-align: left;
+        box-shadow: 0 4px 16px rgba(8, 14, 29, .3);
+    }
+
+    #menu-toggle-btn {
+        top: calc(8px + env(safe-area-inset-top, 0px));
+        left: 12px;
+        box-shadow: none;
+        background: rgba(255, 255, 255, .1);
+    }
+
+    .report-header .left,
+    .report-header .meta > div:not(.meta-times) { display: none; }
+
+    .report-header .header-center {
+        display: block;
+        flex: none;
+        padding: 0;
+        border: none;
+    }
+
+    #main-title {
+        padding: 0;
+        text-align: left;
+        font-size: 15px;
+        line-height: 1.25;
+    }
+
+    .report-header .meta {
+        display: block;
+        min-width: 0;
+        padding: 0;
+        text-align: left;
+    }
+
+    .report-header .meta .meta-times {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 14px;
+        margin: 3px 0 0;
+    }
+
+    .report-header .meta .meta-time-block {
+        flex-direction: row;
+        align-items: baseline;
+        gap: 4px;
+    }
+
+    .report-header .meta .meta-time-block strong {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0;
+    }
+
+    .report-header .meta .meta-time-block span {
+        font-size: 9px;
+        letter-spacing: 0;
+        color: rgba(255, 255, 255, .55);
+    }
+
+    .report-header .meta .meta-time-block + .meta-time-block span { display: none; }
+
+    /* El nombre de la vista ya está en la barra */
+    .content-section > h1 { display: none; }
+    .content-section { padding-top: 14px; }
+
+    #report-form,
+    #fauna-form { margin-top: 0; }
+
+    #admin-panel,
+    #estadisticas-panel {
+        margin: 0 0 16px !important;
+        padding: 16px 14px !important;
+    }
+
+    h3 { font-size: 12px; }
+
+    #estadistica-section .mhr-select-trigger { padding: 0 10px; font-size: 13.5px !important; }
+
+    .item-combo-row .mhr-select { flex: 1 1 100% !important; }
+
+    .firma-pad { width: 100%; }
+
+    #pdf-preview-container { height: 88% !important; }
+
+    /* Rejillas de dos columnas escritas en línea */
+    .content-section [style*="grid-template-columns:1fr 1fr"],
+    .content-section [style*="grid-template-columns:repeat(2"] {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    /* Indicadores de Estadística AIFA / AFAC en dos columnas parejas */
+    #estadistica-fauna-section [style*="gap:14px"][style*="flex-wrap:wrap"] {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px !important;
+    }
+
+    #estadistica-fauna-section [style*="gap:14px"][style*="flex-wrap:wrap"] > div {
+        min-width: 0 !important;
+        padding: 12px 8px !important;
+    }
+
+    #estadistica-fauna-section [style*="gap:14px"][style*="flex-wrap:wrap"] > div:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+
+    /* ── Formas oficiales AFAC: una casilla por renglón ── */
+    .afac-cell { flex: 1 1 100% !important; }
+    .afac-row .afac-cell-block[style*="border-right"] { border-right: none !important; }
+    .afac-label { white-space: normal; }
+
+    .afac-cell > input,
+    .afac-cell > textarea,
+    .afac-cell > .mhr-catalog,
+    .afac-inline-field > input,
+    .afac-inline-field > textarea,
+    .afac-form input.afac-narrow {
+        flex: 1 1 100% !important;
+    }
+
+    .afac-inline-field { flex-wrap: wrap; }
+    .afac-inline-field > .afac-label { flex: 1 1 100% !important; }
+
+    .afac-form input[type="text"],
+    .afac-form input[type="date"],
+    .afac-form input[type="number"] { min-height: 42px; }
+
+    .afac-ejemplares { max-width: none; }
+    .afac-nota { text-align: left; }
+
+    /* ── Acceso ── */
+    #login-modal { overflow-y: auto; }
+    #login-panel-left { flex: 0 0 170px; }
+    #login-brand { padding: 20px 28px; }
+    #login-brand h1 { margin: 0; font-size: 21px; }
+    #login-brand p,
+    #login-brand .brand-footer { display: none; }
+    #login-brand .brand-badge { margin-bottom: 10px; }
+    #login-box { flex: 1 0 auto; justify-content: flex-start; padding: 28px; }
+    #login-box > p { margin-bottom: 22px; }
+}
+
+@media (max-width: 480px) {
+    .afac-options .afac-check { flex: 1 1 45%; }
+    /* 24 horas no caben escritas completas: se muestra una de cada tres */
+    [id$="chart-hora-labels"] .fes-chart-label { overflow: visible; font-size: 9px; }
+    [id$="chart-hora-labels"] .fes-chart-label:not(:nth-child(3n + 1)) { visibility: hidden; }
+}
+
+#map-info { line-height: 1.45; }
+
+#estadistica-fauna-section > h1 { margin-top: 22px; }
+
+/* Tableta: las tarjetas del historial aprovechan el ancho */
+@media (min-width: 600px) and (max-width: 1024px) {
+    .mhr-tabla-tarjetas tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 24px;
+    }
+
+    .mhr-tabla-tarjetas td[colspan] { grid-column: 1 / -1; }
+}

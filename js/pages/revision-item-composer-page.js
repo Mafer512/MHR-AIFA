@@ -304,7 +304,7 @@
         card.innerHTML =
             '<button type="button" class="btn btn-ghost item-card-toggle" style="margin-bottom:8px;">▼ ' + esc(item.categoria) + ' / ' + esc(item.nombre) + '</button>' +
             '<div class="item-card-body">' +
-            '  <label>Lugar: <input type="text" name="dynamic_lugar" class="dynamic-lugar" placeholder="Click para seleccionar en mapa"></label><br>' +
+            '  <label>Lugar: <input type="text" name="dynamic_lugar" class="dynamic-lugar" placeholder="Toca para elegir en el mapa"></label><br>' +
             '  <label>Hallazgo: <select class="dynamic-hallazgo">' + hallazgoOptions + '</select></label><br>' +
             '  <input type="text" class="dynamic-hallazgo-otro" placeholder="Especifique otro hallazgo" style="display:none; width:100%; margin:6px 0;">' +
             '  <label>Condición: <select class="condicion-select dynamic-condicion">' + getConditionOptionsHtml() + '</select></label><br>' +
@@ -414,18 +414,10 @@
             input.addEventListener('change', function () {
                 var files = Array.prototype.slice.call(input.files || []);
                 if (!files.length) return;
-                var pending = files.length;
-                files.forEach(function (file) {
-                    var reader = new FileReader();
-                    reader.onload = function (e) {
-                        window.itemPhotos[itemId].push({ dataURL: e.target.result, name: file.name });
-                        pending--;
-                        if (pending === 0) {
-                            renderDynamicPhotoPreviews(card, itemId);
-                            input.value = '';
-                        }
-                    };
-                    reader.readAsDataURL(file);
+                Promise.all(files.map(window.MHRFotos.leer)).then(function (fotos) {
+                    fotos.forEach(function (foto) { if (foto) window.itemPhotos[itemId].push(foto); });
+                    renderDynamicPhotoPreviews(card, itemId);
+                    input.value = '';
                 });
             });
         });

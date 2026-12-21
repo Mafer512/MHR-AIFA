@@ -86,17 +86,10 @@ window.MHRFaunaDashboardPage = (function () {
                             inputElement.addEventListener('change', function (e) {
                                 const files = Array.from(this.files || []);
                                 
-                                files.forEach(file => {
-                                    const reader = new FileReader();
-                                    reader.onload = function (event) {
-                                        window.faunaRescateFotos.push({
-                                            name: file.name,
-                                            dataURL: event.target.result
-                                        });
-                                        renderFotosPreview();
-                                        inputElement.value = ''; // Reset input
-                                    };
-                                    reader.readAsDataURL(file);
+                                Promise.all(files.map(window.MHRFotos.leer)).then(fotos => {
+                                    fotos.forEach(foto => { if (foto) window.faunaRescateFotos.push(foto); });
+                                    renderFotosPreview();
+                                    inputElement.value = ''; // Reset input
                                 });
                             });
                         }
@@ -134,6 +127,14 @@ window.MHRFaunaDashboardPage = (function () {
                     }
                 }
             })();
+
+            // Quita las fotos de ambos registros de fauna (vista previa y memoria):
+            // si no, se colaban en el siguiente reporte.
+            window.limpiarFotosFauna = function () {
+                window.faunaRescateFotos = [];
+                Object.keys(window.faunaItemPhotos || {}).forEach(function (k) { window.faunaItemPhotos[k] = []; });
+                document.querySelectorAll('#fauna_rescate_fotos_preview, .fauna-fotos-preview').forEach(function (p) { p.innerHTML = ''; });
+            };
 
             // Fauna Rescate Clase Handler
             (function () {
@@ -198,16 +199,9 @@ window.MHRFaunaDashboardPage = (function () {
                     });
 
                     function handleFaunaPhotoSelect(type, files) {
-                        Array.from(files || []).forEach(function(file) {
-                            var reader = new FileReader();
-                            reader.onload = function(event) {
-                                window.faunaItemPhotos[type].push({
-                                    name: file.name,
-                                    dataURL: event.target.result
-                                });
-                                renderFaunaPhotoPreview(type);
-                            };
-                            reader.readAsDataURL(file);
+                        Promise.all(Array.from(files || []).map(window.MHRFotos.leer)).then(function (fotos) {
+                            fotos.forEach(function (foto) { if (foto) window.faunaItemPhotos[type].push(foto); });
+                            renderFaunaPhotoPreview(type);
                         });
                     }
 
@@ -938,7 +932,7 @@ window.MHRFaunaDashboardPage = (function () {
                 var countEl = document.getElementById(countElId);
                 if (countEl) countEl.textContent = added + ' ' + (added === 1 ? label.toLowerCase() : label.toLowerCase() + 's') + ' en mapa';
                 if (bounds.length > 0) {
-                    try { map.fitBounds(bounds, { padding: [30, 30], maxZoom: 18 }); } catch (e) { }
+                    try { map.invalidateSize({ pan: false }); map.fitBounds(bounds, { padding: [30, 30], maxZoom: 18, animate: false }); } catch (e) { }
                 } else {
                     map.setView([19.7470, -99.0125], 14);
                 }

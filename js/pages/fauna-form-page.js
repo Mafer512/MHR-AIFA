@@ -123,6 +123,17 @@
                     });
                 }
 
+                // Tras guardar, reset() desmarca la pista pero no la desbloqueaba.
+                faunaForm.addEventListener('reset', function () {
+                    setTimeout(function () {
+                        updateFaunaPistaState();
+                        faunaForm.querySelectorAll('select.priority-select, select.condicion-select').forEach(function (s) {
+                            s.dispatchEvent(new Event('change', { bubbles: true }));
+                        });
+                        if (window.limpiarFotosFauna) window.limpiarFotosFauna();
+                    }, 0);
+                });
+
                 updateFaunaPistaState();
             
     };

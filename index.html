@@ -7,7 +7,7 @@
     <title>MHR · AIFA</title>
     <meta name="description" content="Sistema institucional de reportes de mantenimiento y seguridad operacional del Aeropuerto Internacional Felipe Ángeles.">
     <!-- PWA: manifest e iconos -->
-    <link rel="manifest" href="./manifest.webmanifest?v=20261221.2">
+    <link rel="manifest" href="./manifest.webmanifest?v=20261221.3">
     <meta name="theme-color" content="#1e3a5f">
     <meta name="color-scheme" content="dark light">
     <meta name="application-name" content="MHR">
@@ -27,7 +27,7 @@
         (function () {
             if (!('serviceWorker' in navigator)) return;
 
-            var PWA_VERSION = '20261221.2';
+            var PWA_VERSION = '20261221.3';
             var hadController = !!navigator.serviceWorker.controller;
             var reloadingForUpdate = false;
             var registration = null;
@@ -128,11 +128,11 @@
             <p>Ingrese sus credenciales institucionales para continuar.</p>
             <form id="login-form" autocomplete="on" novalidate>
             <div class="input-group">
-                <label>Usuario</label>
-                <input type="text" id="login-email" placeholder="Usuario o correo" autocomplete="username" />
+                <label for="login-email">Usuario</label>
+                <input type="text" id="login-email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Usuario o correo" autocomplete="username" />
             </div>
             <div class="input-group">
-                <label>Contraseña</label>
+                <label for="login-password">Contraseña</label>
                 <div class="password-field">
                     <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password" />
                     <button type="button" id="toggle-password-visibility" class="password-toggle" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
@@ -148,7 +148,7 @@
         </div>
     </div>
     <!-- Menu toggle button (visible when sidebar is hidden) -->
-    <button id="menu-toggle-btn" title="Mostrar menú">
+    <button id="menu-toggle-btn" type="button" title="Mostrar menú" aria-label="Abrir menú">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
     </button>
     <!-- Sidebar -->
@@ -294,9 +294,6 @@
                     </div>
                 </div>
                 <div class="meta-form-code">AIFA-DO-SSO-GSO-MHR-F1</div>
-                <div class="meta-actions">
-                    <button id="clear-saved-btn" class="btn-ghost" style="padding:6px 10px; border-radius:6px; border-color:rgba(255,255,255,0.25); color:rgba(255,255,255,0.75);">Limpiar guardado</button>
-                </div>
             </div>
         </header>
         <!-- Formato de Revisión Section -->
@@ -355,7 +352,7 @@
 
                 <h3>👤 Representante AFAC (Supervisor)</h3>
                 <input type="text" id="report-afac-name" name="report_afac_name" placeholder="Nombre del representante AFAC" style="margin-top:6px; max-width:420px; width:100%; padding:10px; border-radius:8px; border:1.5px solid #c8d8ee; background:#f5f8fc;" />
-                <h3>� Representante de Área</h3>
+                <h3>👥 Representante de Área</h3>
                 <select id="report-area-rep" name="report_area_rep" style="max-width:420px; width:100%; padding:10px; border-radius:8px; border:1.5px solid #c8d8ee; background:#f5f8fc;">
                     <option value="" disabled selected>-- Seleccionar representante de área --</option>
                     <option value="N/A">N/A</option>
@@ -365,7 +362,7 @@
                     <option value="Fauna">Fauna</option>
                 </select>
                 <input type="text" id="report-area-rep-name" name="report_area_rep_name" placeholder="Nombre del representante de área" style="display:none; margin-top:6px; max-width:420px; width:100%; padding:6px;" />
-                <h3>�🔧📚📋 Item:</h3>
+                <h3>📋 Ítems de inspección</h3>
                 <!-- Per-item Done/Update buttons will appear next to each item -->
                 <div id="item-combo-manager" style="margin-bottom:14px;">
                     <div id="item-combo-list" style="display:flex; flex-direction:column; gap:10px;"></div>
@@ -909,6 +906,8 @@
                     </div>
                 </div>
                 <input type="submit" value="Generar reporte">
+                <!-- Se mueve al formulario visible (js/ui/adaptable.js) -->
+                <button type="button" id="clear-all-btn" class="clear-all-btn">🧹 Limpiar formulario</button>
             </form>
         </div> <!-- End revision-section -->
 
@@ -997,7 +996,7 @@
                         style="display:none; margin-top:6px; max-width:420px; width:100%; padding:6px;" />
                     <h3>👤 Representante AFAC (Supervisor)</h3>
                     <input type="text" id="fauna_report-afac-name" name="fauna_report_afac_name" placeholder="Nombre del representante AFAC" style="margin-top:6px; max-width:420px; width:100%; padding:10px; border-radius:8px; border:1.5px solid #c8d8ee; background:#f5f8fc;" />
-                    <h3>✈️ Aerolinea</h3>
+                    <h3>✈️ Aerolínea</h3>
                     <input type="text" id="fauna_report-aerolinea" name="fauna_report_aerolinea" list="fauna_report-aerolinea-options" title="Seleccionar Aerolinea" placeholder="Escribe código IATA o nombre de aerolínea" style="max-width:420px; width:100%; padding:10px; border-radius:8px; border:1.5px solid #c8d8ee; background:#f5f8fc; margin-top:6px;" autocomplete="off" />
                     <datalist id="fauna_report-aerolinea-options"></datalist>
                     <small id="fauna_report-aerolinea-top" style="display:block; margin-top:6px; color:#64748b;"></small>
@@ -1030,7 +1029,7 @@
                     <input type="checkbox" id="fauna_avistamiento" name="fauna_tipo_reporte" value="Otro evento" checked style="display:none;">
                     <label for="fauna_avistamiento" style="display:none;">Otro evento</label>
                     <div class="item-details" id="fauna_details_avistamiento" style="display:block; margin-left:0; margin-bottom:10px; padding:12px; background:#f9fafb; border-left:3px solid #3b82f6; border-radius:6px;">
-                        <label>Ubicación: <input type="text" name="fauna_details[avistamiento][lugar]" placeholder="Click para seleccionar en mapa" readonly style="cursor: pointer; padding:6px; border-radius:4px; border:1px solid #c8d8ee; background:#f5f8fc;"></label><br>
+                        <label>Ubicación: <input type="text" name="fauna_details[avistamiento][lugar]" placeholder="Toca para elegir en el mapa" readonly style="cursor: pointer; padding:6px; border-radius:4px; border:1px solid #c8d8ee; background:#f5f8fc;"></label><br>
                         <label>Especie:
                             <select name="fauna_details[avistamiento][especie]" class="fauna-especie-select">
                                 <option value="" disabled selected>-- Seleccionar Especie --</option>
@@ -1057,7 +1056,7 @@
                         </label><br>
                         <input type="text" name="fauna_details[avistamiento][especie_otra]" placeholder="Especifique la especie" style="display:none; margin-top:6px; max-width:420px; width:100%; padding:6px; border-radius:4px; border:1px solid #c8d8ee;">
                         <br>
-                        <label>Cantidad: <input type="number" name="fauna_details[avistamiento][cantidad]"></label><br>
+                        <label>Cantidad: <input type="number" name="fauna_details[avistamiento][cantidad]" min="0" step="1" inputmode="numeric"></label><br>
                         <label>Condición del Daño:
                             <select class="condicion-select" name="fauna_details[avistamiento][condicion]">
                                 <option value="">--</option>
@@ -1084,10 +1083,9 @@
                         </div>
                         <div class="fauna-fotos-preview" data-fauna="avistamiento" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
                         <div style="margin-top:14px; padding-top:12px; border-top:1px solid #d1d5db; display:flex; gap:8px; justify-content:flex-end;">
-                            <button type="button" id="done_fauna_avistamiento" class="item-done" style="display:none;">✓ Done</button>
-                            <button type="button" id="update_fauna_avistamiento" class="item-update" style="display:none;">↻ Update</button>
-                            <button type="button" id="dup_fauna_avistamiento" class="item-duplicate" style="display:none; width:44px; height:44px;">➕</button>
-                            <button type="button" id="clear_fauna_avistamiento" class="item-done item-clear" style="display:none; background:#ef4444;">🗑️ Clear</button>
+                            <button type="button" id="done_fauna_avistamiento" class="item-done" style="display:none;">✓ Listo</button>
+                            <button type="button" id="update_fauna_avistamiento" class="item-update" style="display:none;">✏️ Editar</button>
+                            <button type="button" id="clear_fauna_avistamiento" class="item-done item-clear" style="display:none; background:#ef4444;">🗑️ Limpiar</button>
                         </div>
                     </div>
                 </div>
@@ -1114,7 +1112,7 @@
                     <h3>✈️ Autoridad o Institución Responsable</h3>
                     <input type="text" id="fauna_report-institucion-rescate" name="fauna_report_institucion_rescate" placeholder="Ej: PROFEPA, Zoo, Centro de Rescate, etc." style="margin-top:6px; max-width:420px; width:100%; padding:10px; border-radius:8px; border:1.5px solid #c8d8ee; background:#f5f8fc;" />
                     <h3>🛟 Registrar Fauna Rescatada y Reubicada</h3>
-                    <label>🏘️ Sitio de Rescate: <input type="text" name="fauna_rescate[lugar]" placeholder="Click para seleccionar en mapa" readonly style="cursor: pointer; padding:6px; border-radius:4px; border:1px solid #c8d8ee; background:#f5f8fc;"></label><br>
+                    <label>🏘️ Sitio de Rescate: <input type="text" name="fauna_rescate[lugar]" placeholder="Toca para elegir en el mapa" readonly style="cursor: pointer; padding:6px; border-radius:4px; border:1px solid #c8d8ee; background:#f5f8fc;"></label><br>
                     <label>🦁 Clase: 
                         <select id="fauna_rescate_clase" name="fauna_rescate[clase]" style="display:block; margin-top:6px; max-width:420px; width:100%; padding:10px; border-radius:8px; border:1.5px solid #c8d8ee; background:#f5f8fc;">
                             <option value="" disabled selected>-- Seleccionar Clase --</option>
@@ -1447,7 +1445,7 @@
                             <div class="afac-extra-title">&#128205; Apartado adicional AIFA &mdash; Ubicaci&oacute;n exacta del evento</div>
                             <div class="afac-extra-hint">No forma parte de la forma oficial AFAC. Sirve para georreferenciar el impacto y alimentar el mapa y las estad&iacute;sticas del m&oacute;dulo de Fauna.</div>
                             <label style="display:block; font-size:11px; font-weight:700; color:#334155; margin-bottom:4px;">Coordenadas del evento</label>
-                            <input type="text" name="afac_ubicacion[lugar]" placeholder="Click para seleccionar en mapa" readonly style="max-width:320px;">
+                            <input type="text" name="afac_ubicacion[lugar]" placeholder="Toca para elegir en el mapa" readonly style="max-width:320px;">
                             <img class="afac-map-thumb" id="afac-map-thumb" alt="Vista del punto seleccionado">
                         </div>
                         <div class="afac-status" id="afac-status" role="status" aria-live="polite"></div>
@@ -1682,7 +1680,7 @@
                             <div class="afac-extra-title">&#128205; Apartado adicional AIFA &mdash; Ubicaci&oacute;n exacta del avistamiento</div>
                             <div class="afac-extra-hint">No forma parte de la forma oficial AFAC. Permite georreferenciar el avistamiento y anexar el mapa satelital al PDF.</div>
                             <label style="display:block; font-size:11px; font-weight:700; color:#334155; margin-bottom:4px;">Coordenadas del avistamiento</label>
-                            <input type="text" name="avi_ubicacion[lugar]" placeholder="Click para seleccionar en mapa" readonly style="max-width:320px;">
+                            <input type="text" name="avi_ubicacion[lugar]" placeholder="Toca para elegir en el mapa" readonly style="max-width:320px;">
                             <img class="afac-map-thumb" id="avi-map-thumb" alt="Vista del punto seleccionado">
                         </div>
                         <div class="afac-status" id="avi-status" role="status" aria-live="polite"></div>
@@ -1731,11 +1729,11 @@
                         </div>
                         <div>
                             <label style="font-size:12px;color:#334155;display:block;margin-bottom:4px;">Fecha desde</label>
-                            <input id="filter-fecha-desde" type="date" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid rgba(100,116,139,0.35);">
+                            <input id="filter-fecha-desde" aria-label="Fecha desde" type="date" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid rgba(100,116,139,0.35);">
                         </div>
                         <div>
                             <label style="font-size:12px;color:#334155;display:block;margin-bottom:4px;">Fecha hasta</label>
-                            <input id="filter-fecha-hasta" type="date" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid rgba(100,116,139,0.35);">
+                            <input id="filter-fecha-hasta" aria-label="Fecha hasta" type="date" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid rgba(100,116,139,0.35);">
                         </div>
                         <div class="filter-multi">
                             <label style="font-size:12px;color:#334155;display:block;margin-bottom:4px;">Responsable</label>
@@ -1808,7 +1806,7 @@
                     <div id="hso-mail-list" style="font-size:13px;color:#64748b;">Cargando destinatarios…</div>
                 </div>
                 <div style="overflow-x:auto;">
-                <table id="admin-reports-table" style="min-width:900px;">
+                <table id="admin-reports-table" class="mhr-tabla-tarjetas">
                     <thead>
                         <tr>
                             <th>Fecha</th>
@@ -2787,13 +2785,13 @@
                         <!-- Filtro por fecha desde -->
                         <div>
                             <label style="display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:#1f2937;">Fecha Desde:</label>
-                            <input type="date" id="filter-fauna-fecha-desde" 
+                            <input type="date" id="filter-fauna-fecha-desde" aria-label="Fecha desde" 
                                 style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;">
                         </div>
                         <!-- Filtro por fecha hasta -->
                         <div>
                             <label style="display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:#1f2937;">Fecha Hasta:</label>
-                            <input type="date" id="filter-fauna-fecha-hasta" 
+                            <input type="date" id="filter-fauna-fecha-hasta" aria-label="Fecha hasta" 
                                 style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;">
                         </div>
                         <!-- Filtro por clase -->
@@ -2837,7 +2835,7 @@
                 </div>
                 <!-- Tabla de Reportes de Fauna -->
                 <div style="overflow-x:auto;">
-                    <table id="fauna-reports-table" style="width:100%;border-collapse:collapse;font-size:13px;">
+                    <table id="fauna-reports-table" class="mhr-tabla-tarjetas" style="width:100%;border-collapse:collapse;font-size:13px;">
                         <thead style="background:#f3f4f6;border-bottom:2px solid #e5e7eb;">
                             <tr>
                                 <th style="text-align:left;padding:12px;font-weight:600;color:#1f2937;">Fecha</th>
@@ -2925,9 +2923,6 @@
     <!-- contenedor oculto para generar el PDF -->
     <div id="report-summary"
         style="display:none; padding:18px; background:#fff; max-width:900px; margin:0 auto; border-radius:6px;"></div>
-    <!-- Botón fijo: Limpiar todo (limpia todos los items seleccionados) -->
-    <button id="clear-all-btn" class="clear-all-btn" title="Limpiar todo" aria-label="Limpiar todo">Limpiar
-        todo</button>
     <script src="./js/pages/clear-all-page.js"></script>
     <!-- html2pdf CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.3/html2pdf.bundle.min.js"></script>
@@ -2942,11 +2937,11 @@
     <script src="./js/pages/revision-page.js"></script>
     <script src="./js/pages/app-bootstrap-page.js"></script>
     <script src="./js/pages/form-state-page.js"></script>
-    <script src="./js/pages/clear-saved-page.js"></script>
     <script src="./js/pages/role-selector-page.js"></script>
     <script src="./js/pages/revision-item-lock-page.js"></script>
     <script src="./js/pages/revision-hallazgo-page.js"></script>
     <script src="./js/ui/map-picker-modal.js"></script>
+    <script src="./js/ui/adaptable.js"></script>
     <script src="./js/ui/select-colorizer.js"></script>
     <script src="./js/ui/select-enhancer.js"></script>
     <!-- Modal del mapa interactivo para seleccionar Lugar -->
@@ -2954,13 +2949,13 @@
         <div id="map-modal-content">
             <div id="map-modal-header">
                 <h2 id="map-modal-title">Seleccionar Lugar en el Mapa</h2>
-                <button id="map-modal-close" type="button">✕</button>
+                <button id="map-modal-close" type="button" aria-label="Cerrar mapa">✕</button>
             </div>
             <div id="map-container">
                 <div id="map"></div>
             </div>
             <div id="map-info">
-                <strong>Haz clic en el mapa</strong> para seleccionar la ubicación, o usa el botón <em>Mi ubicación actual</em> para marcar donde estás.
+                <span><strong>Toca el mapa</strong> para marcar el lugar, o usa <em>Mi ubicación actual</em>.</span>
             </div>
             <div id="map-modal-actions">
                 <button id="map-gps-btn" type="button">

@@ -1,4 +1,4 @@
-const APP_VERSION = '20261221.2';
+const APP_VERSION = '20261221.3';
 const CACHE_PREFIX = 'mhr-cache-';
 const CACHE_NAME = CACHE_PREFIX + APP_VERSION;
 
@@ -11,7 +11,9 @@ const SHELL_FILES = [
     './assets/css/main.css',
     './assets/css/fauna-statistics.css',
     './assets/css/select-enhancer.css',
+    './assets/css/adaptable.css',
     './js/ui/select-enhancer.js',
+    './js/ui/adaptable.js',
     './logo.png',
     // Logotipos oficiales de las formas AFAC-SA-FAUNA-I y -A/ene-22
     './assets/img/sict-logo.png',

@@ -11,9 +11,24 @@ window.MHRFaunaSubmitPage = (function () {
                         else alert('Sin conexión: no se pudo guardar el reporte de fauna localmente.');
                         return;
                     }
+                    var esReintento = !!window._mhrFaunaRetrying;
                     if (window._mhrFaunaRetrying) {
                         try { localStorage.removeItem('mhr-offline-fauna-draft-v1'); } catch (_) {}
                         window._mhrFaunaRetrying = false;
+                    }
+
+                    // Un reintento automático (al volver la conexión) no pregunta nada.
+                    if (!esReintento && window.MHRFormGuard) {
+                        var pestana = document.querySelector('.fauna-tab-content.active');
+                        var cual = pestana ? pestana.getAttribute('data-fauna-tab-content') : '';
+                        var requeridos = {
+                            impacto: [['Evento', '[name="fauna_report_evento"]'], ['Fase de vuelo', '[name="fauna_report_fase_vuelo"]'],
+                                ['Hora del evento', '[name="fauna_report_hora_evento"]'], ['Pista', '[name="fauna_pista"]'],
+                                ['Ubicación', '[name="fauna_details[avistamiento][lugar]"]'], ['Especie', '[name="fauna_details[avistamiento][especie]"]']],
+                            rescate: [['Sitio de rescate', '[name="fauna_rescate[lugar]"]'], ['Clase', '#fauna_rescate_clase'],
+                                ['Especie', '#fauna_rescate_especie'], ['Sitio de reubicación', '#fauna_rescate_sitio_reubicacion']]
+                        }[cual];
+                        if (requeridos && !window.MHRFormGuard.confirmar(faunaForm, requeridos)) return;
                     }
 
                     // Feedback visual
@@ -316,7 +331,8 @@ window.MHRFaunaSubmitPage = (function () {
                                             '2': 'Media',
                                             '3': 'Alta'
                                         };
-                                        val = valueLabels[val] || val;
+                                        // Sólo la prioridad: si no, una cantidad de 2 salía como "Media".
+                                        if (fieldName === 'Prioridad') val = valueLabels[val] || val;
                                         
                                         itemFields.push({ key: fieldName, value: val });
                                     });
@@ -352,15 +368,7 @@ window.MHRFaunaSubmitPage = (function () {
                                 var photos = (window.faunaItemPhotos && window.faunaItemPhotos[itemType]) || [];
                                 if (!photos || photos.length === 0) return '';
                                 
-                                var h = '<div style="margin-top:8px;padding-top:8px;border-top:1px solid #e5e7eb;">';
-                                h += '<strong style="font-size:11px;color:#1f2937;">📸 Fotos adjuntas (' + photos.length + '):</strong><br>';
-                                h += '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">';
-                                
-                                photos.forEach(function(photo, idx) {
-                                    h += '<img src="' + photo.dataURL + '" style="width:80px;height:80px;border-radius:4px;border:1px solid #d1dbe9;object-fit:cover;" title="' + photo.name + '">';
-                                });
-                                
-                                h += '</div></div>';
+                                var h = window.MHRFotos.htmlPdf(photos);
                                 return h;
                             }
 
@@ -397,7 +405,7 @@ window.MHRFaunaSubmitPage = (function () {
                                         // Si es el campo "Ubicación", construir HTML especial con mapa
                                         if (field.key === 'Ubicación' && item.type) {
                                             // Extraer el tipo de fauna (ej: "avistamiento" de "Avistamiento de Aves")
-                                            var faunaType = '';
+                                            var faunaType = 'avistamiento';
                                             if (item.type === 'Avistamiento de Aves') faunaType = 'avistamiento';
                                             else if (item.type === 'Presencia de Animales') faunaType = 'presencia';
                                             else if (item.type === 'Daño a Infraestructura') faunaType = 'daino';
@@ -412,7 +420,7 @@ window.MHRFaunaSubmitPage = (function () {
                                     });
                                     
                                     // Agregar sección de fotos si existen
-                                    var faunaType = '';
+                                    var faunaType = 'avistamiento';
                                     if (item.type === 'Avistamiento de Aves') faunaType = 'avistamiento';
                                     else if (item.type === 'Presencia de Animales') faunaType = 'presencia';
                                     else if (item.type === 'Daño a Infraestructura') faunaType = 'daino';
@@ -663,7 +671,7 @@ window.MHRFaunaSubmitPage = (function () {
                         var cargo = cargoSelect ? (cargoSelect.options[cargoSelect.selectedIndex] || {}).text || cargoSelect.value : '-';
 
                         // Institución
-                        var institucion = faunaForm.querySelector('input[name="fauna_rescate[institucion_responsable]"]')?.value || '-';
+                        var institucion = faunaForm.querySelector('input[name="fauna_report_institucion_rescate"]')?.value.trim() || '-';
 
                         // Sitio de Rescate
                         var sitioRescate = faunaForm.querySelector('input[name="fauna_rescate[lugar]"]')?.value || '-';
@@ -671,6 +679,8 @@ window.MHRFaunaSubmitPage = (function () {
                         // Clase
                         var claseSelect = faunaForm.querySelector('select[name="fauna_rescate[clase]"]');
                         var clase = claseSelect ? claseSelect.value : '-';
+                        var claseOtra = document.getElementById('fauna_rescate_clase_otro');
+                        if (clase === 'Otro' && claseOtra && claseOtra.value.trim()) clase = claseOtra.value.trim();
 
                         // Especie
                         var especieSelect = faunaForm.querySelector('select[name="fauna_rescate[especie]"]');
@@ -759,6 +769,7 @@ window.MHRFaunaSubmitPage = (function () {
                             
                             '<h3 style="color:#0b66c3;font-size:13px;margin:16px 0 8px 0;border-bottom:1.5px solid #0b66c3;padding-bottom:4px;">Observaciones</h3>' +
                             '<div style="padding:10px;border:1px solid #e6eef9;background:#fafbfc;font-size:12px;line-height:1.6;min-height:50px;white-space:pre-wrap">' + (observaciones || 'N/A') + '</div>' +
+                            window.MHRFotos.htmlPdf(window.faunaRescateFotos) +
                             
                             '<div style="margin-top:60px;padding-top:20px;border-top:2px solid #e6eef9;">' +
                                 '<table style="width:100%;"><tr>' +

@@ -740,7 +740,7 @@ window.MHREstadisticaSoPage = (function () {
             if (countEl) countEl.textContent = added + (added === 1 ? ' hallazgo' : ' hallazgos') + ' en mapa';
 
             if (bounds.length > 0) {
-                try { _soMap.fitBounds(bounds, { padding: [30, 30], maxZoom: 18 }); } catch (e) { }
+                try { _soMap.invalidateSize({ pan: false }); _soMap.fitBounds(bounds, { padding: [30, 30], maxZoom: 18, animate: false }); } catch (e) { }
             } else {
                 _soMap.setView([19.7470, -99.0125], 14);
             }

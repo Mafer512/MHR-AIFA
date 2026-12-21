@@ -43,7 +43,7 @@
         var lugarInputs = faunaForm.querySelectorAll('input[name*="[lugar]"]');
         Array.prototype.forEach.call(lugarInputs, function (input) {
           input.addEventListener('click', function (e) { e.preventDefault(); if (window.openMapPicker) window.openMapPicker(input); });
-          input.style.cursor = 'pointer'; input.setAttribute('placeholder', 'Click para seleccionar en mapa'); input.style.pointerEvents = 'auto';
+          input.style.cursor = 'pointer'; input.setAttribute('placeholder', 'Toca para elegir en el mapa'); input.style.pointerEvents = 'auto';
         });
       } catch (e) { console.error('Error wiring map picker for fauna', e); }
     }, 100);
@@ -188,6 +188,7 @@
       }
 
       eventoInputs.forEach(function (radio) { radio.addEventListener('change', updateParteVisibility); });
+      faunaForm.addEventListener('reset', function () { setTimeout(updateParteVisibility, 0); });
       updateParteVisibility();
       loadPartesAvion().catch(function (err) { console.warn('No se pudo cargar catálogo de partes de avión:', err); });
     })();

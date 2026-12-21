@@ -78,7 +78,11 @@
     var placeholderOption = document.createElement('option');
     placeholderOption.value = '';
     placeholderOption.textContent = placeholder;
-    placeholderOption.disabled = true;
+    // En los filtros "Todas…" es una opción válida; en captura sólo es una guía.
+    placeholderOption.disabled = !/^filter-/.test(selectElement.id || '');
+    // defaultSelected: es la que vuelve a quedar elegida al limpiar el formulario.
+    placeholderOption.defaultSelected = true;
+    placeholderOption.selected = true;
     selectElement.appendChild(placeholderOption);
 
     var cache = getCache();
@@ -123,6 +127,10 @@
 
     if (valorActual && Array.prototype.some.call(selectElement.options, function(opt){ return opt.value === valorActual; })) {
       selectElement.value = valorActual;
+    } else {
+      // Sin elección previa se queda en la guía: antes tomaba la primera clase,
+      // especie y sitio del catálogo como si alguien los hubiera elegido.
+      selectElement.selectedIndex = 0;
     }
   }
 

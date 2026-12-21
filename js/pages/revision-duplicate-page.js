@@ -198,7 +198,7 @@
                                 if (window.openMapPicker) window.openMapPicker(lugarInput);
                             });
                             lugarInput.style.cursor = 'pointer';
-                            lugarInput.setAttribute('placeholder', 'Click para seleccionar en mapa');
+                            lugarInput.setAttribute('placeholder', 'Toca para elegir en el mapa');
                             lugarInput.style.pointerEvents = 'auto';
                         }
                     }

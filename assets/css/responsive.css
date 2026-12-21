@@ -41,12 +41,8 @@
         padding-right: 24px;
     }
 
-    .sidebar {
-        width: 240px;
-    }
-
     .main-content {
-        margin-left: 240px;
+        margin-left: 0;
         padding: 20px;
     }
 }
@@ -260,86 +256,9 @@
         transform: none !important;
     }
 
-    /* --- Barra de usuario: compactar en móvil --- */
-    #user-info {
-        top: auto;
-        bottom: 10px;
-        right: 10px;
-        font-size: 11px;
-        padding: 5px 10px;
-    }
-
-    /* --- Sidebar: horizontal + scrollable en móvil --- */
-    .sidebar {
-        width: 100%;
-        height: auto;
-        position: relative;
-        box-shadow: none;
-        border-bottom: 1px solid rgba(255,255,255,0.12);
-    }
-
-    .sidebar-nav {
-        flex-direction: row;
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        padding: 6px 0;
-        scrollbar-width: none;
-    }
-
-    .sidebar-nav::-webkit-scrollbar { display: none; }
-
-    .sidebar-group {
-        flex-shrink: 0;
-    }
-
-    .sidebar-group-toggle {
-        padding: 8px 12px;
-        font-size: 12px;
-    }
-
-    .sidebar-group-body {
-        display: flex;
-        flex-direction: row;
-        flex-wrap: nowrap;
-    }
-
-    .sidebar-tab {
-        padding: 8px 14px;
-        font-size: 12.5px;
-        white-space: nowrap;
-        flex: 0 0 auto;
-        border-left: none;
-        border-bottom: 3px solid transparent;
-    }
-
-    .sidebar-tab.active {
-        border-left-color: transparent;
-        border-bottom-color: #3b82f6;
-        padding-left: 14px;
-    }
-
-    .sidebar-brand { display: none; }
-    .sidebar-footer { display: none; }
-    .sidebar-user-section { display: none !important; }
-
     .main-content {
         margin-left: 0;
-        padding: 16px;
-    }
-
-    /* Ocultar el botón de menú flotante ya que la sidebar es estática en móvil */
-    body.sidebar-hidden #menu-toggle-btn {
-        display: none !important;
-    }
-
-    /* Asegurar que sidebar hidden no se aplique en móvil */
-    body.sidebar-hidden .sidebar {
-        display: flex;
-    }
-
-    body.sidebar-hidden .main-content {
-        margin-left: 0;
+        padding: 0 12px 24px;
     }
 
     /* --- Tablas del historial: scroll horizontal --- */
@@ -408,12 +327,6 @@
     /* Map modal completamente a pantalla completa */
     #map-modal-content {
         border-radius: 0;
-    }
-
-    /* Botón limpiar todo */
-    .clear-all-btn {
-        font-size: 12px;
-        padding: 9px 14px;
     }
 
     /* Botones de acción del PDF */

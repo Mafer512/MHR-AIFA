@@ -118,7 +118,7 @@ window.MHRDashboardUI = (function () {
                         if (window.openMapPicker) window.openMapPicker(input);
                     });
                     input.style.cursor = 'pointer';
-                    input.setAttribute('placeholder', 'Click para seleccionar en mapa');
+                    input.setAttribute('placeholder', 'Toca para elegir en el mapa');
                     input.style.pointerEvents = 'auto';
                 });
             } catch (e) { console.error('Error wiring map picker', e); }

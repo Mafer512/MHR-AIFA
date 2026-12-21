@@ -94,6 +94,20 @@ window.MHRMainTabsPage = (function () {
       });
     });
 
+    // En celular y tableta el menú es un cajón: inicia cerrado y se cierra al
+    // tocar fuera de él o con Escape.
+    var angosta = window.matchMedia('(max-width: 1024px)');
+    var fondo = document.createElement('div');
+    fondo.className = 'sidebar-backdrop';
+    document.body.appendChild(fondo);
+    function cerrarMenu() { document.body.classList.add('sidebar-hidden'); }
+    fondo.addEventListener('click', cerrarMenu);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && angosta.matches) cerrarMenu(); });
+    if (angosta.matches) cerrarMenu();
+    var alCambiar = function (e) { if (e.matches) cerrarMenu(); };
+    if (angosta.addEventListener) angosta.addEventListener('change', alCambiar);
+    else if (angosta.addListener) angosta.addListener(alCambiar);
+
     // Update user avatar initial when user info is shown
     var userEmailEl = document.getElementById('user-email');
     if (userEmailEl) {

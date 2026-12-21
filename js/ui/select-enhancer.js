@@ -371,7 +371,8 @@
         render(controller.type === 'catalog' ? (initialQuery || '') : search.value);
         positionPanel();
 
-        if (controller.type === 'select' && searchable) {
+        // Con el dedo no se enfoca el buscador: el teclado taparía la lista.
+        if (controller.type === 'select' && searchable && !window.matchMedia('(pointer: coarse)').matches) {
             setTimeout(function () { if (active === controller) search.focus(); }, 0);
         }
     }
@@ -403,10 +404,12 @@
         search.focus();
     });
 
-    list.addEventListener('pointerdown', function (event) {
+    // Se elige al completar el toque, no al apoyar el dedo: así se puede deslizar
+    // la lista sin elegir nada y el toque no "atraviesa" hacia lo que hay debajo.
+    list.addEventListener('mousedown', function (event) { event.preventDefault(); });
+    list.addEventListener('click', function (event) {
         var option = event.target.closest('.mhr-dropdown-option');
         if (!option || !active) return;
-        event.preventDefault();
         var item = active.filtered[Number(option.dataset.index)];
         active.selectItem(item);
     });
