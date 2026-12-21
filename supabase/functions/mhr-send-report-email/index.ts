@@ -5,7 +5,7 @@
 //   pasados explícitamente en el body).
 //
 // Despliegue:
-//   supabase functions deploy mhr-send-report-email --no-verify-jwt=false
+//   supabase functions deploy mhr-send-report-email --use-api
 //
 // Secrets requeridos (Supabase → Project Settings → Edge Functions → Secrets):
 //   RESEND_API_KEY    Tu API key de Resend (re_xxxxx)
@@ -32,6 +32,7 @@ const MAIL_FROM       = Deno.env.get('MAIL_FROM')       || 'operaciones@aifanlu.
 const MAIL_FROM_NAME  = Deno.env.get('MAIL_FROM_NAME')  || 'MHR · Operaciones AIFA';
 const SUPABASE_URL    = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY     = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const ANON_KEY        = Deno.env.get('SUPABASE_ANON_KEY')!;
 
 const CORS_HEADERS = {
     'Access-Control-Allow-Origin':  '*',
@@ -232,6 +233,17 @@ serve(async (req: Request) => {
     const asuntoExtra = body?.asuntoExtra || '';
 
     if (!reportId) return json({ ok: false, error: 'reportId requerido' }, 400);
+
+    // Sólo el equipo MHR envía reportes, y sólo un administrador elige a quién.
+    // Sin esto, cualquier cuenta podría mandar un reporte a un correo externo.
+    const authorization = req.headers.get('Authorization') || '';
+    if (!authorization) return json({ ok: false, error: 'Se requiere iniciar sesión' }, 401);
+    const comoUsuario = createClient(SUPABASE_URL, ANON_KEY, {
+        global: { headers: { Authorization: authorization } },
+        auth: { autoRefreshToken: false, persistSession: false }
+    });
+    const permiso = await comoUsuario.rpc(toOverride ? 'mhr_is_admin' : 'mhr_es_miembro');
+    if (permiso.error || permiso.data !== true) return json({ ok: false, error: 'No autorizado' }, 403);
 
     const supabase = createClient(SUPABASE_URL, SERVICE_KEY, {
         auth: { autoRefreshToken: false, persistSession: false }
