@@ -53,6 +53,9 @@ window.MHRMainTabsPage = (function () {
               } else if (typeof loadAfacStatistics === 'function') {
                 loadAfacStatistics();
               }
+            } else if (targetTab === 'mapa-vivo') {
+              mainTitle.textContent = 'Mapa en vivo';
+              if (window.MHRMapaVivo) window.MHRMapaVivo.abrir();
             } else if (targetTab === 'historial-fauna') {
               mainTitle.textContent = 'Historial de Reportes de Fauna';
               if (typeof cargarCatalogosFauna === 'function') cargarCatalogosFauna();

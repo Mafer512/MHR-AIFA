@@ -7,7 +7,7 @@
     <title>MHR · AIFA</title>
     <meta name="description" content="Sistema institucional de reportes de mantenimiento y seguridad operacional del Aeropuerto Internacional Felipe Ángeles.">
     <!-- PWA: manifest e iconos -->
-    <link rel="manifest" href="./manifest.webmanifest?v=20261221.4">
+    <link rel="manifest" href="./manifest.webmanifest?v=20261221.5">
     <meta name="theme-color" content="#1e3a5f">
     <meta name="color-scheme" content="dark light">
     <meta name="application-name" content="MHR">
@@ -27,7 +27,7 @@
         (function () {
             if (!('serviceWorker' in navigator)) return;
 
-            var PWA_VERSION = '20261221.4';
+            var PWA_VERSION = '20261221.5';
             var hadController = !!navigator.serviceWorker.controller;
             var reloadingForUpdate = false;
             var registration = null;
@@ -210,6 +210,11 @@
                         <svg class="sidebar-item-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
                         Estadística SO
                     </button>
+                    <!-- Sólo administradores: lo muestra view-permissions-page.js -->
+                    <button class="sidebar-tab" data-tab="mapa-vivo" type="button" style="display:none;">
+                        <svg class="sidebar-item-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                        Mapa en vivo
+                    </button>
                 </div>
             </div>
 
@@ -296,6 +301,74 @@
                 <div class="meta-form-code">AIFA-DO-SSO-GSO-MHR-F1</div>
             </div>
         </header>
+        <!-- Recorrido del oficial (recorrido-page.js) -->
+        <div id="recorrido-barra" class="recorrido-barra" hidden>
+            <div class="rec-inactiva">
+                <p><strong>Antes de salir, inicia tu recorrido</strong>
+                    Tu ubicación se registra hasta que toques Finalizar. Sólo la ven los administradores.</p>
+                <select class="rec-lista" data-native-select aria-label="Camioneta"></select>
+                <button type="button" class="rec-boton rec-iniciar">Iniciar recorrido</button>
+            </div>
+            <div class="rec-activa" hidden>
+                <strong>Recorrido en curso</strong>
+                <div class="rec-cifras">
+                    <span class="rec-camioneta"></span><span class="rec-tiempo"></span><span class="rec-km"></span>
+                    <span class="rec-gps"></span><span class="rec-envio" role="status"></span>
+                </div>
+                <button type="button" class="rec-boton rec-finalizar">Finalizar recorrido</button>
+            </div>
+        </div>
+        <dialog id="recorrido-dialogo" class="recorrido-dialogo" aria-labelledby="recorrido-titulo">
+            <h2 id="recorrido-titulo">¿Vas a salir a pista?</h2>
+            <p>Inicia tu recorrido antes de la primera salida y deja la app abierta en la camioneta.</p>
+            <label for="recorrido-camioneta">Camioneta</label>
+            <select id="recorrido-camioneta" class="rec-lista" data-native-select></select>
+            <div class="rec-acciones">
+                <button type="button" class="rec-boton rec-iniciar">Iniciar recorrido</button>
+                <button type="button" class="rec-boton rec-despues">Ahora no</button>
+                <button type="button" class="rec-boton rec-despues-instalar" id="rec-instalar" hidden>Instalar la app en este equipo</button>
+            </div>
+            <p class="rec-nota">Tu ubicación se registra desde que inicias hasta que toques Finalizar o cierres sesión. Sólo la ven los administradores.</p>
+        </dialog>
+
+        <!-- Mapa en vivo (mapa-vivo-page.js) -->
+        <div id="mapa-vivo-section" class="content-section">
+            <div class="mv-marco">
+                <div class="mv-cabecera">
+                    <div class="mv-pestanas" role="tablist">
+                        <button type="button" role="tab" data-vista="vivo" aria-selected="true">En vivo</button>
+                        <button type="button" role="tab" data-vista="historial" aria-selected="false">Recorridos</button>
+                    </div>
+                    <span id="mv-conexion" role="status">Conectando…</span>
+                    <button type="button" id="mv-encuadrar">Ver todo</button>
+                    <button type="button" id="mv-completa">Pantalla completa</button>
+                </div>
+                <div id="mv-panel"><p class="mv-vacio">Cargando…</p></div>
+                <div id="mv-historial" hidden>
+                    <div id="mv-buscador">
+                        <div class="mv-filtros">
+                            <label>Desde<input type="date" id="mv-desde"></label>
+                            <label>Hasta<input type="date" id="mv-hasta"></label>
+                            <label class="ancho">Oficial<select id="mv-oficial" data-native-select><option value="">Todos los oficiales</option></select></label>
+                        </div>
+                        <div id="mv-resultados"></div>
+                    </div>
+                    <div id="mv-detalle" hidden></div>
+                </div>
+                <div id="mv-mapa"></div>
+            </div>
+            <dialog id="mv-dialogo" class="recorrido-dialogo" aria-labelledby="mv-dialogo-titulo">
+                <h2 id="mv-dialogo-titulo">Camionetas</h2>
+                <p>Los oficiales eligen entre las que están en servicio. Los cambios se guardan solos.</p>
+                <ul id="mv-flota"></ul>
+                <form id="mv-alta">
+                    <input type="text" id="mv-nueva" maxlength="40" placeholder="Nombre de la nueva" aria-label="Nombre de la nueva camioneta">
+                    <button type="submit" class="mv-principal">Agregar</button>
+                </form>
+                <button type="button" class="mv-secundario" id="mv-cerrar">Cerrar</button>
+            </dialog>
+        </div>
+
         <!-- Formato de Revisión Section -->
         <div id="revision-section" class="content-section active">
             <form id="report-form" action="#" method="get" novalidate>
@@ -2943,6 +3016,9 @@
     <script src="./js/ui/map-picker-modal.js"></script>
     <script src="./js/ui/adaptable.js"></script>
     <script src="./js/ui/borrador.js"></script>
+    <script src="./js/services/recorrido-geo.js"></script>
+    <script src="./js/pages/recorrido-page.js"></script>
+    <script src="./js/pages/mapa-vivo-page.js"></script>
     <script src="./js/ui/select-colorizer.js"></script>
     <script src="./js/ui/select-enhancer.js"></script>
     <!-- Modal del mapa interactivo para seleccionar Lugar -->

@@ -48,6 +48,12 @@
             if (seccion && !visible) seccion.classList.remove('active');
         });
 
+        // La ubicación de los oficiales es sólo para administradores: no es un
+        // permiso que se pueda otorgar por vista (la base tampoco lo permite).
+        Array.prototype.forEach.call(tabsDe('mapa-vivo'), function (tab) {
+            tab.style.display = P.total ? '' : 'none';
+        });
+
         // Un grupo sin vistas visibles no tiene por qué mostrarse.
         document.querySelectorAll('.sidebar-group').forEach(function (grupo) {
             var visibles = Array.prototype.filter.call(

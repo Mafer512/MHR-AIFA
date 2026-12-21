@@ -2,7 +2,13 @@
   var STORAGE_KEY = 'mhr_form_state_v1';
   var saveTimer = null;
 
+  // La contraseña nunca se guarda. Va por id porque el botón de "ver" cambia su tipo a texto.
+  var CLAVE_ACCESO = 'login-password';
+
   function getFieldKey(el) {
+    if (el.type === 'password' || el.id === CLAVE_ACCESO) return null;
+    // El mapa y el recorrido no son captura: sus fechas y listas no se conservan
+    if (el.closest('#mapa-vivo-section, #recorrido-barra, #recorrido-dialogo')) return null;
     if (el.id) return 'id::' + el.id;
     // Los radios comparten nombre: sin el valor, todos pisaban el mismo registro
     // y al volver se marcaba la última opción o ninguna.
@@ -10,6 +16,16 @@
     if (el.name) return 'name::' + el.name;
     return null;
   }
+
+  // Borra la que versiones anteriores dejaron en el equipo.
+  (function () {
+    try {
+      var state = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (!state || !state.fields || !(('id::' + CLAVE_ACCESO) in state.fields)) return;
+      delete state.fields['id::' + CLAVE_ACCESO];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) { localStorage.removeItem(STORAGE_KEY); }
+  })();
 
   function collectState() {
     var state = { counters: {}, fields: {} };
