@@ -40,9 +40,12 @@ window.MHROfflineReportSyncPage = (function () {
                 return new Promise(function (resolve, reject) {
                     var tx    = db.transaction(STORE_NAME, 'readonly');
                     var store = tx.objectStore(STORE_NAME);
-                    var index = store.index('synced');
-                    var req   = index.getAll(false);
-                    req.onsuccess = function () { resolve(req.result); };
+                    // IndexedDB no admite booleanos como llave de búsqueda: buscar por
+                    // synced=false fallaba siempre y nada se llegaba a subir.
+                    var req   = store.getAll();
+                    req.onsuccess = function () {
+                        resolve((req.result || []).filter(function (r) { return !r.synced; }));
+                    };
                     req.onerror   = function () { reject(req.error); };
                 });
             });
@@ -60,6 +63,7 @@ window.MHROfflineReportSyncPage = (function () {
                         var record = getReq.result;
                         if (record) {
                             record.synced = true;
+                            record.photos = {}; // ya están arriba: libera espacio
                             var putReq    = store.put(record);
                             putReq.onsuccess = function () { resolve(); };
                             putReq.onerror   = function () { reject(putReq.error); };
@@ -138,6 +142,10 @@ window.MHROfflineReportSyncPage = (function () {
                 turnoText    = turnoLbl ? turnoLbl.textContent.trim() : (turnoEl.value || '-');
             }
 
+            var pistaEl   = document.querySelector('input[name="pista"]:checked');
+            var pistaText = pistaEl ? (pistaEl.value || '-') : '-';
+            var notasEl   = document.getElementById('report-notas-generales');
+
             var now        = new Date();
             var folio      = now.getUTCFullYear() + pad(now.getUTCMonth() + 1) + pad(now.getUTCDate()) +
                              '-' + pad(now.getUTCHours()) + pad(now.getUTCMinutes()) + pad(now.getUTCSeconds());
@@ -207,7 +215,7 @@ window.MHROfflineReportSyncPage = (function () {
                 if (codigo && codigo.value.trim()) fields.push({ key: 'codigo', value: codigo.value.trim() });
                 if (followupStatus && followupStatus.value.trim()) fields.push({ key: 'followup_status', value: followupStatus.value.trim() });
                 if (followupObs && followupObs.value.trim()) fields.push({ key: 'followup_observaciones', value: followupObs.value.trim() });
-                filled.push({ id: itemId, name: name, fields: fields, followupStatus: followupStatus ? followupStatus.value : '', followupObs: followupObs ? followupObs.value : '' });
+                filled.push({ id: itemId, fotosKey: card.dataset.fotosKey || itemId, name: name, fields: fields, followupStatus: followupStatus ? followupStatus.value : '', followupObs: followupObs ? followupObs.value : '' });
             });
 
             // Fotos: guardar como dataURL para poder re-subirlas al sincronizar
@@ -222,7 +230,8 @@ window.MHROfflineReportSyncPage = (function () {
 
             return {
                 folio: folio, fecha: fecha, autor: autor, cargo: cargo, areaRep: areaRep, areaRepName: areaRepName,
-                tiposText: tiposText, turnoText: turnoText,
+                tiposText: tiposText, turnoText: turnoText, pistaText: pistaText,
+                notasGenerales: notasEl ? notasEl.value.trim() : '',
                 utcDateStr: utcDateStr, utcTimeStr: utcTimeStr,
                 filled: filled, photos: photos
             };
@@ -240,6 +249,10 @@ window.MHROfflineReportSyncPage = (function () {
                 window.updatePendingBadge();
                 showOfflineBanner('📥 Sin conexión — reporte guardado localmente (se sincronizará al reconectarse)', 'pending');
                 alert('Reporte guardado localmente.\nCuando te conectes a Internet se subirá automáticamente.');
+                // Ya está a salvo: se deja el formulario limpio, igual que en línea,
+                // para que no se vuelva a enviar el mismo reporte.
+                var limpiar = document.getElementById('clear-all-btn');
+                if (limpiar) limpiar.click();
             }).catch(function (err) {
                 console.error('Error guardando offline:', err);
                 alert('No se pudo guardar localmente: ' + (err && err.message ? err.message : err));
@@ -301,6 +314,8 @@ window.MHROfflineReportSyncPage = (function () {
                 fecha_utc:       record.utcDateStr + ' ' + record.utcTimeStr,
                 tipo_inspeccion: record.tiposText,
                 turno:           record.turnoText,
+                pista:           record.pistaText || '-',
+                notas_generales: record.notasGenerales || null,
                 responsable:     record.autor,
                 cargo:           record.cargo,
                 "Area_Representante": record.areaRep,
@@ -319,6 +334,7 @@ window.MHROfflineReportSyncPage = (function () {
                     fecha_utc:       record.utcDateStr + ' ' + record.utcTimeStr,
                     tipo_inspeccion: record.tiposText,
                     turno:           record.turnoText,
+                    pista:           record.pistaText || '-',
                     responsable:     record.autor,
                     cargo:           record.cargo,
                     user_id:         userId,
@@ -372,7 +388,7 @@ window.MHROfflineReportSyncPage = (function () {
                 var itemsResult = await window.MHRReportService.insertReportItems(sc, itemsPayload);
                 insertedItems = itemsResult.data || [];
                 (record.filled || []).forEach(function (it, idx) {
-                    if (insertedItems[idx]) insertedItemsByFormItemKey[String(it.id)] = insertedItems[idx];
+                    if (insertedItems[idx]) insertedItemsByFormItemKey[String(it.fotosKey || it.id)] = insertedItems[idx];
                 });
                 insertedItems.forEach(function (row) {
                     if (row && row.item_catalogo_id) insertedItemsByCatalogId[String(row.item_catalogo_id)] = row;
@@ -421,7 +437,20 @@ window.MHROfflineReportSyncPage = (function () {
         }
 
         /* ── 6. Sincronizar todos los reportes pendientes ───────── */
-        window.syncPendingReports = async function () {
+        var sincronizacion = null;
+        var preguntaHecha = false;
+        // Una sola a la vez: dos avisos seguidos de conexión duplicarían reportes.
+        window.syncPendingReports = function () {
+            if (!sincronizacion) {
+                sincronizacion = sincronizarPendientes().finally(function () { sincronizacion = null; });
+            }
+            return sincronizacion;
+        };
+
+        // Subir exige sesión: también se intenta al entrar, no sólo al volver la red.
+        window.addEventListener('mhr:sesion', function () { setTimeout(window.syncPendingReports, 1500); });
+
+        async function sincronizarPendientes() {
             if (!navigator.onLine) return;
             var sc = window.supabaseClient;
             if (!sc) return;
@@ -436,6 +465,19 @@ window.MHROfflineReportSyncPage = (function () {
                 hideOfflineBanner();
                 window.updatePendingBadge();
                 return;
+            }
+
+            // Los guardados por versiones anteriores quedaron detenidos; quizá ya se
+            // volvieron a capturar, así que se pregunta antes de subirlos.
+            var antiguos = pending.filter(function (r) { return r.pistaText === undefined; });
+            if (antiguos.length) {
+                var subirlos = !preguntaHecha && window.confirm('En este dispositivo hay ' + antiguos.length +
+                    ' reporte(s) hechos sin conexión que nunca se subieron:\n\n• ' +
+                    antiguos.map(function (r) { return r.folio + '  (' + r.fecha + ')'; }).join('\n• ') +
+                    '\n\n¿Subirlos ahora? Si ya los volviste a capturar, elige Cancelar.');
+                preguntaHecha = true;
+                if (!subirlos) pending = pending.filter(function (r) { return r.pistaText !== undefined; });
+                if (!pending.length) return;
             }
 
             showOfflineBanner('🔄 Sincronizando ' + pending.length + ' reporte(s)…', 'syncing');
@@ -460,7 +502,7 @@ window.MHROfflineReportSyncPage = (function () {
                 var failed = pending.length - successCount;
                 showOfflineBanner('⚠️ ' + successCount + ' sincronizado(s), ' + failed + ' con error', 'pending');
             }
-        };
+        }
 
 
   }

@@ -217,7 +217,7 @@ window.MHRRevisionPage = (function () {
                 if (codigo && codigo.value.trim()) fields.push({ key: 'codigo', value: codigo.value.trim() });
                 if (followupStatus && followupStatus.value.trim()) fields.push({ key: 'followup_status', value: followupStatus.value.trim() });
                 if (followupObs && followupObs.value.trim()) fields.push({ key: 'followup_observaciones', value: followupObs.value.trim() });
-                filled.push({ id: itemId, name: name, fields: fields, followupStatus: followupStatus ? followupStatus.value : '', followupObs: followupObs ? followupObs.value : '' });
+                filled.push({ id: itemId, fotosKey: card.dataset.fotosKey || itemId, name: name, fields: fields, followupStatus: followupStatus ? followupStatus.value : '', followupObs: followupObs ? followupObs.value : '' });
             });
 
             if (filled.length === 0) {
@@ -237,7 +237,7 @@ window.MHRRevisionPage = (function () {
             var prefilledCards = Array.prototype.slice.call(document.querySelectorAll('.dynamic-item-card[data-prefilled="1"]'));
             var missingPhotoItems = [];
             prefilledCards.forEach(function (card) {
-                var itemId = card.dataset.itemCatalogId;
+                var itemId = card.dataset.fotosKey || card.dataset.itemCatalogId;
                 var photos = (window.itemPhotos && window.itemPhotos[itemId]) ? window.itemPhotos[itemId] : [];
                 if (photos.length === 0) {
                     // Extract clean name from data attribute or first line of summary
@@ -360,7 +360,7 @@ window.MHRRevisionPage = (function () {
                         if (!res.inserted) pendientesDeGuardar.push('Ítem: ' + (res.f.name || 'sin nombre'));
                         if (res.inserted) {
                             insertedItems.push(res.inserted);
-                            insertedItemsByFormItemKey[String(res.f.id)] = res.inserted;
+                            insertedItemsByFormItemKey[String(res.f.fotosKey || res.f.id)] = res.inserted;
                             if (res.catalogId) insertedItemsByCatalogId[String(res.catalogId)] = res.inserted;
                         }
                     });
@@ -371,10 +371,10 @@ window.MHRRevisionPage = (function () {
                         var photoUploadTasks = [];
                         filled.forEach(function (f, fi) {
                             var photos = (window.mhr && window.mhr.getItemPhotos)
-                                ? window.mhr.getItemPhotos(f.id)
-                                : ((window.itemPhotos && window.itemPhotos[f.id]) || []);
+                                ? window.mhr.getItemPhotos(f.fotosKey || f.id)
+                                : ((window.itemPhotos && window.itemPhotos[f.fotosKey || f.id]) || []);
                             if (!photos || photos.length === 0) return;
-                            var relatedItem = insertedItemsByFormItemKey[String(f.id)] || insertedItemsByCatalogId[String(f.id)] || (insertedItems[fi] || null);
+                            var relatedItem = insertedItemsByFormItemKey[String(f.fotosKey || f.id)] || insertedItemsByCatalogId[String(f.id)] || (insertedItems[fi] || null);
                             photos.forEach(function (photo, pi) {
                                 photoUploadTasks.push((function (f, fi, photo, pi, relatedItem) {
                                     return Promise.resolve().then(function () {
@@ -733,8 +733,8 @@ window.MHRRevisionPage = (function () {
                 for (var _i = 0; _i < filled.length; _i++) {
                     var _f = filled[_i];
                     var _photos = (window.mhr && window.mhr.getItemPhotos)
-                        ? window.mhr.getItemPhotos(_f.id)
-                        : ((window.itemPhotos && window.itemPhotos[_f.id]) || []);
+                        ? window.mhr.getItemPhotos(_f.fotosKey || _f.id)
+                        : ((window.itemPhotos && window.itemPhotos[_f.fotosKey || _f.id]) || []);
                     if (_photos && _photos.length > 0)
                         sections.push({ itemName: _f.name, photos: _photos });
                 }

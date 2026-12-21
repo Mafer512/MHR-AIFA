@@ -297,6 +297,31 @@ window.MHRAuthSessionPage = (function () {
                     }
                 }
                 
+                /**
+                 * Correo real de la cuenta para un usuario o correo escrito en el
+                 * acceso. Si no existe lo dice claramente: antes se inventaba un
+                 * correo y un usuario mal escrito parecía contraseña incorrecta.
+                 */
+                async function buscarCorreoDeAcceso(escrito) {
+                    async function consultar(valor) {
+                        var res = await supabase.rpc('get_email_by_username', { p_username: valor });
+                        if (res.error) throw new Error(res.error.message || 'No se pudo consultar el usuario.');
+                        return res.data || null;
+                    }
+                    var correo = await consultar(escrito);
+                    // Cuentas creadas a partir del nombre: "Juan Pérez" → juan.perez@aifa.operaciones
+                    if (!correo && !escrito.includes('@')) {
+                        correo = await consultar(escrito.toLowerCase().normalize('NFD')
+                            .replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '.') + '@aifa.operaciones');
+                    }
+                    if (!correo) {
+                        throw new Error(escrito.includes('@')
+                            ? 'Ese correo no está registrado. Revisa cómo lo escribiste.'
+                            : 'Ese usuario no existe. Revisa cómo lo escribiste (letras, acentos y espacios) o entra con tu correo.');
+                    }
+                    return correo;
+                }
+
                 async function loginWithUsuariosTable(usernameOrEmail, password) {
                     var userValue = String(usernameOrEmail || '').trim();
                     var passValue = String(password || '').trim();
@@ -397,6 +422,7 @@ window.MHRAuthSessionPage = (function () {
                 
                         const originalUsername = (emailInput.value || '').trim();
                         let email = originalUsername;
+                        let cuentaExiste = false;
                         const password = passInput.value || '';
                 
                         errorMsg.style.display = 'none';
@@ -405,33 +431,10 @@ window.MHRAuthSessionPage = (function () {
                 
                         try {
                 
-                            if (email && !email.includes('@')) {
-                                // Look up the real auth email by username
-                                try {
-                                    var lookupRes = await supabase.rpc('get_email_by_username', { p_username: email });
-                                    if (!lookupRes.error && lookupRes.data) {
-                                        email = lookupRes.data;
-                                    } else {
-                                        // Fallback: derive from username
-                                        const normalized = email
-                                            .trim()
-                                            .toLowerCase()
-                                            .normalize("NFD")
-                                            .replace(/[\u0300-\u036f]/g, "")
-                                            .replace(/\s+/g, '.');
-                                        email = `${normalized}@aifa.operaciones`;
-                                    }
-                                } catch (_) {
-                                    const normalized = email
-                                        .trim()
-                                        .toLowerCase()
-                                        .normalize("NFD")
-                                        .replace(/[\u0300-\u036f]/g, "")
-                                        .replace(/\s+/g, '.');
-                                    email = `${normalized}@aifa.operaciones`;
-                                }
-                            }
-                
+                            if (!email || !password) throw new Error('Escribe tu usuario y tu contraseña.');
+                            email = await buscarCorreoDeAcceso(email);
+                            cuentaExiste = true;
+
                             var { data, error } = await supabase.auth.signInWithPassword({
                                 email: email,
                                 password: password
@@ -485,11 +488,14 @@ window.MHRAuthSessionPage = (function () {
 
                             handleUser(userToSave);
                             loadRevisionResponsibleOptions();
+                            window.dispatchEvent(new Event('mhr:sesion'));
                 
                         } catch (error) {
                 
                             var detalle = String((error && error.message) || '');
-                            if (/invalid login credentials/i.test(detalle)) detalle = 'Usuario o contraseña incorrectos. Revisa cómo están escritos.';
+                            if (/invalid login credentials/i.test(detalle)) detalle = cuentaExiste
+                                ? 'La contraseña es incorrecta. Revisa mayúsculas y minúsculas.'
+                                : 'Usuario o contraseña incorrectos.';
                             else if (/banned/i.test(detalle)) detalle = 'Esta cuenta está dada de baja. Consulta al administrador.';
                             else if (/failed to fetch|network/i.test(detalle)) detalle = 'No hay conexión a Internet. Intenta de nuevo.';
                             errorMsg.textContent = detalle;

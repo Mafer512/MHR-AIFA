@@ -8,6 +8,7 @@
     comboList.style.display = 'none';
     addBtn.style.display = 'none';
 
+    var COPIA_CATALOGO = 'mhr_catalogo_items_v1';
     var catalogTree = [];
     var itemMap = {};
 
@@ -119,6 +120,18 @@
         modal.style.display = 'flex';
     }
 
+    // Dos hallazgos del mismo ítem son tarjetas distintas: cada una con sus fotos.
+    function nuevaClaveFotos(itemId) {
+        var usadas = Array.prototype.map.call(selectedContainer.querySelectorAll('.dynamic-item-card'), function (c) {
+            return c.dataset.fotosKey;
+        });
+        var clave = String(itemId), n = 1;
+        while (usadas.indexOf(clave) !== -1) clave = itemId + '#' + (++n);
+        window.itemPhotos = window.itemPhotos || {};
+        window.itemPhotos[clave] = [];
+        return clave;
+    }
+
     function buildItemCard(item, prefill) {
         prefill = prefill || {};
         var followupStatus = prefill.followup_status || '';
@@ -157,6 +170,7 @@
         var card = document.createElement('div');
         card.className = 'item-card dynamic-item-card';
         card.dataset.itemCatalogId = item.id;
+        card.dataset.fotosKey = nuevaClaveFotos(item.id);
         card.dataset.itemNombre = esc(item.categoria) + ' / ' + esc(item.nombre);
         if (isPrefilled) card.dataset.prefilled = '1';
         
@@ -283,7 +297,7 @@
             if (prioSel && prefill.prioridad) prioSel.value = prefill.prioridad;
 
             // Bind photo inputs
-            bindDynamicPhotoInputs(card, item.id);
+            bindDynamicPhotoInputs(card, card.dataset.fotosKey);
 
             // Bind prev photo thumbnails
             if (previousPhotos.length > 0) {
@@ -340,13 +354,14 @@
         });
 
         bindDynamicLugarInput(card.querySelector('.dynamic-lugar'));
-        bindDynamicPhotoInputs(card, item.id);
+        bindDynamicPhotoInputs(card, card.dataset.fotosKey);
 
         var removeBtn = card.querySelector('.dynamic-remove');
         if (removeBtn) {
             removeBtn.addEventListener('click', function () {
                 if (!window.confirm('¿Deseas eliminar este ITEM de la lista actual?')) return;
                 card.remove();
+                delete window.itemPhotos[card.dataset.fotosKey];
                 ensureSingleComboRow();
             });
         }
@@ -514,31 +529,17 @@
             .order('nombre', { ascending: true });
         
         var data = res.data;
-        
-        // Si la tabla no existe o está vacía, usar datos de fallback
-        if (res.error || !data || data.length === 0) {
+
+        // Sin respuesta se usa la última copia real guardada en el dispositivo.
+        // Nunca datos de ejemplo: se capturaban ítems que no existen en el catálogo.
+        if (res.error || !data || !data.length) {
             console.warn('Error al cargar catalogo_items_inspeccion:', res.error);
-            console.log('Usando datos de fallback...');
-            
-            // Datos de muestra para que la aplicación funcione
-            data = [
-                { id: '1', clave: 'CAT_PISTA', nombre: 'Pista', orden: 1, activo: true, parent_id: null, tipo: 'CATEGORIA', nivel: 0 },
-                { id: '1-1', clave: 'ITEM_ASFALTO', nombre: 'Condición del Asfalto', orden: 1, activo: true, parent_id: '1', tipo: 'ITEM', nivel: 1 },
-                { id: '1-1-1', clave: 'HALL_GRIETAS', nombre: 'Grietas', orden: 1, activo: true, parent_id: '1-1', tipo: 'HALLAZGO', nivel: 2 },
-                { id: '1-1-2', clave: 'HALL_HUNDIMIENTOS', nombre: 'Hundimientos', orden: 2, activo: true, parent_id: '1-1', tipo: 'HALLAZGO', nivel: 2 },
-                { id: '1-2', clave: 'ITEM_MARCAS', nombre: 'Marcas y Señalización', orden: 2, activo: true, parent_id: '1', tipo: 'ITEM', nivel: 1 },
-                { id: '1-2-1', clave: 'HALL_DESGASTE_MARCAS', nombre: 'Desgaste de Marcas', orden: 1, activo: true, parent_id: '1-2', tipo: 'HALLAZGO', nivel: 2 },
-                { id: '1-3', clave: 'ITEM_ILUMINACION', nombre: 'Iluminación', orden: 3, activo: true, parent_id: '1', tipo: 'ITEM', nivel: 1 },
-                { id: '1-3-1', clave: 'HALL_LUCES_DAÑADAS', nombre: 'Luces Dañadas', orden: 1, activo: true, parent_id: '1-3', tipo: 'HALLAZGO', nivel: 2 },
-                
-                { id: '2', clave: 'CAT_HANGARES', nombre: 'Hangares', orden: 2, activo: true, parent_id: null, tipo: 'CATEGORIA', nivel: 0 },
-                { id: '2-1', clave: 'ITEM_TECHO', nombre: 'Estructura de Techo', orden: 1, activo: true, parent_id: '2', tipo: 'ITEM', nivel: 1 },
-                { id: '2-1-1', clave: 'HALL_FUGAS', nombre: 'Fugas de Agua', orden: 1, activo: true, parent_id: '2-1', tipo: 'HALLAZGO', nivel: 2 },
-                { id: '2-2', clave: 'ITEM_PUERTAS', nombre: 'Puertas y Accesos', orden: 2, activo: true, parent_id: '2', tipo: 'ITEM', nivel: 1 },
-                { id: '2-2-1', clave: 'HALL_PUERTAS_DAÑADAS', nombre: 'Puertas Dañadas', orden: 1, activo: true, parent_id: '2-2', tipo: 'HALLAZGO', nivel: 2 }
-            ];
+            try { data = JSON.parse(localStorage.getItem(COPIA_CATALOGO) || '[]'); } catch (e) { data = []; }
+            if (!data.length) return false;
+        } else {
+            try { localStorage.setItem(COPIA_CATALOGO, JSON.stringify(data)); } catch (e) { }
         }
-        
+
         var byId = {};
         var childrenByParent = {};
         data.forEach(function (r) {
@@ -619,21 +620,79 @@
     }
 
     removeLegacyChecklist();
-    loadCatalogTree().then(function (ok) {
-        if (!ok) {
-            selectedContainer.innerHTML = '<div style="padding:10px; border:1px solid #fecaca; color:#991b1b; background:#fef2f2; border-radius:8px;">No se pudo cargar el catálogo de inspección (catalogo_items_inspeccion).</div>';
-            return;
-        }
-        ensureSingleComboRow();
-        window.mhr = window.mhr || {};
-        window.mhr.resetItemSelector = function () {
+    function avisoCatalogo() {
+        selectedContainer.innerHTML = '<div style="padding:12px;border:1px solid #fecaca;color:#991b1b;background:#fef2f2;border-radius:8px;">' +
+            'No se pudo cargar la lista de ítems de inspección. Revisa tu conexión. ' +
+            '<button type="button" class="btn btn-ghost" style="margin-top:8px;">Reintentar</button></div>';
+        selectedContainer.querySelector('button').addEventListener('click', iniciarCatalogo);
+    }
+
+    function iniciarCatalogo() {
+        return loadCatalogTree().then(function (ok) {
+            if (!ok) { avisoCatalogo(); return; }
             selectedContainer.innerHTML = '';
             ensureSingleComboRow();
-        };
-        window.mhrDynamicItemCatalog = { catalogTree: catalogTree };
-        // Nota: ya no se cargan automáticamente los ítems del último reporte por pista.
-        // El usuario puede consultar el estado de reportes anteriores desde el Historial.
-    }).catch(function () {
-        selectedContainer.innerHTML = '<div style="padding:10px; border:1px solid #fecaca; color:#991b1b; background:#fef2f2; border-radius:8px;">Error cargando catálogo de inspección.</div>';
-    });
+            window.dispatchEvent(new Event('mhr:items-listos'));
+        }).catch(avisoCatalogo);
+    }
+
+    // ── Borrador automático (js/ui/borrador.js) ──
+    var CAMPOS = ['lugar', 'hallazgo', 'hallazgo-otro', 'condicion', 'observaciones', 'prioridad', 'codigo'];
+
+    function leerItems() {
+        return Array.prototype.map.call(selectedContainer.querySelectorAll('.dynamic-item-card:not([data-prefilled])'), function (card) {
+            var campos = {};
+            CAMPOS.forEach(function (c) {
+                var el = card.querySelector('.dynamic-' + c);
+                if (el && el.value) campos[c] = el.value;
+            });
+            var lugar = card.querySelector('.dynamic-lugar');
+            return {
+                itemId: card.dataset.itemCatalogId,
+                campos: campos,
+                mapImage: lugar.dataset.mapImage || '',
+                mapsUrl: lugar.dataset.mapsUrl || '',
+                fotos: (window.itemPhotos[card.dataset.fotosKey] || []).slice()
+            };
+        });
+    }
+
+    function restaurarItems(items) {
+        var puestos = 0;
+        items.forEach(function (guardado) {
+            var item = itemMap[guardado.itemId];
+            if (!item) return;
+            var card = buildItemCard(item, {});
+            var acciones = card.querySelector('.item-card-actions');
+            if (acciones) acciones.remove();
+            var combo = selectedContainer.querySelector('.item-combo-row');
+            selectedContainer.insertBefore(card, combo);
+            CAMPOS.forEach(function (c) {
+                var el = card.querySelector('.dynamic-' + c);
+                if (!el || !guardado.campos[c]) return;
+                el.value = guardado.campos[c];
+                el.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+            var lugar = card.querySelector('.dynamic-lugar');
+            if (guardado.mapImage) lugar.dataset.mapImage = guardado.mapImage;
+            if (guardado.mapsUrl) lugar.dataset.mapsUrl = guardado.mapsUrl;
+            window.itemPhotos[card.dataset.fotosKey] = guardado.fotos.slice();
+            renderDynamicPhotoPreviews(card, card.dataset.fotosKey);
+            puestos++;
+        });
+        return puestos;
+    }
+
+    window.mhr = window.mhr || {};
+    window.mhr.itemsBorrador = { leer: leerItems, restaurar: restaurarItems };
+    window.mhr.resetItemSelector = function () {
+        selectedContainer.innerHTML = '';
+        ensureSingleComboRow();
+    };
+
+    // El catálogo sólo es legible con sesión: se carga al entrar, no al abrir.
+    // Los ítems del último reporte de la pista ya no se cargan automáticamente;
+    // se consultan desde el Historial.
+    if (window.currentUser) iniciarCatalogo();
+    window.addEventListener('mhr:sesion', iniciarCatalogo);
 })();

@@ -98,6 +98,7 @@ window.MHRFaunaDashboardPage = (function () {
                     setupFotosListener(fotosInputGaleria);
                     setupFotosListener(fotosInputCamara);
                     
+                    window.mostrarFotosRescate = renderFotosPreview;
                     function renderFotosPreview() {
                         fotosPreview.innerHTML = '';
                         window.faunaRescateFotos.forEach((foto, idx) => {
@@ -134,6 +135,7 @@ window.MHRFaunaDashboardPage = (function () {
                 window.faunaRescateFotos = [];
                 Object.keys(window.faunaItemPhotos || {}).forEach(function (k) { window.faunaItemPhotos[k] = []; });
                 document.querySelectorAll('#fauna_rescate_fotos_preview, .fauna-fotos-preview').forEach(function (p) { p.innerHTML = ''; });
+                if (window.MHRBorrador) window.MHRBorrador.guardar();
             };
 
             // Fauna Rescate Clase Handler
@@ -205,6 +207,10 @@ window.MHRFaunaDashboardPage = (function () {
                         });
                     }
 
+                    window.mostrarFotosFauna = function () {
+                        Object.keys(window.faunaItemPhotos).forEach(renderFaunaPhotoPreview);
+                        if (window.mostrarFotosRescate) window.mostrarFotosRescate();
+                    };
                     function renderFaunaPhotoPreview(type) {
                         var previw = document.querySelector('.fauna-fotos-preview[data-fauna="' + type + '"]');
                         if (!previw) return;

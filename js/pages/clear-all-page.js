@@ -190,6 +190,8 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         } catch (e) { console.error('Error clearing persisted cache/state', e); }
 
+        if (window.MHRBorrador) window.MHRBorrador.guardar();
+
         var original = btn.textContent;
         btn.textContent = '✓ Formulario limpio';
         setTimeout(function () { btn.textContent = original; }, 1800);

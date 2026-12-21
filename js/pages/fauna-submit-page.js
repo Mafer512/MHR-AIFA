@@ -12,9 +12,10 @@ window.MHRFaunaSubmitPage = (function () {
                         return;
                     }
                     var esReintento = !!window._mhrFaunaRetrying;
-                    if (window._mhrFaunaRetrying) {
-                        try { localStorage.removeItem('mhr-offline-fauna-draft-v1'); } catch (_) {}
-                        window._mhrFaunaRetrying = false;
+                    window._mhrFaunaRetrying = false;
+                    // Quita de la cola sin conexión el reporte que ya quedó guardado.
+                    function reenvioGuardado() {
+                        if (esReintento && window.MHRFaunaCola) window.MHRFaunaCola.guardado();
                     }
 
                     // Un reintento automático (al volver la conexión) no pregunta nada.
@@ -41,7 +42,9 @@ window.MHRFaunaSubmitPage = (function () {
                     try {
                         // Recopilar datos de fauna
                         function pad(n) { return n.toString().padStart(2, '0'); }
-                        var now = new Date();
+                        var now = esReintento && window.MHRFaunaCola ? window.MHRFaunaCola.fecha() : new Date();
+                        // Fecha local: con la hora UTC, de tarde se registraba el día siguiente.
+                        var fechaISO = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
                         var fechaLocal = pad(now.getDate()) + '/' + pad(now.getMonth() + 1) + '/' + now.getFullYear() + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
                         var folio = now.getFullYear().toString() + pad(now.getMonth() + 1) + pad(now.getDate()) + '-' + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
 
@@ -58,10 +61,10 @@ window.MHRFaunaSubmitPage = (function () {
                         // ═══ Notificación de Avistamiento de Fauna (forma oficial AFAC) ═══
                         if (isAvist) {
                             try {
-                                await window.MHRFaunaAvistamientoSubmitPage.submit({
+                                if (await window.MHRFaunaAvistamientoSubmitPage.submit({
                                     client: window.supabaseClient,
                                     folio: folio
-                                });
+                                })) reenvioGuardado();
                             } catch (avistErr) {
                                 console.error('Error en la notificación de avistamiento:', avistErr);
                                 if (window.MHRFaunaAvistamientoPage) {
@@ -81,10 +84,10 @@ window.MHRFaunaSubmitPage = (function () {
                         // ═══ Notificación de Impacto con Fauna (forma oficial AFAC) ═══
                         if (isAfac) {
                             try {
-                                await window.MHRFaunaAfacSubmitPage.submit({
+                                if (await window.MHRFaunaAfacSubmitPage.submit({
                                     client: window.supabaseClient,
                                     folio: folio
-                                });
+                                })) reenvioGuardado();
                             } catch (afacErr) {
                                 console.error('Error en la notificación AFAC:', afacErr);
                                 if (window.MHRFaunaAfacPage) {
@@ -140,7 +143,7 @@ window.MHRFaunaSubmitPage = (function () {
 
                             var impactPayload = {
                                 folio: folio,
-                                fecha_reporte: new Date().toISOString().split('T')[0],
+                                fecha_reporte: fechaISO,
                                 evento: evento,
                                 fase_vuelo: faseVuelo,
                                 hora_evento: horaEvento || null,
@@ -637,6 +640,7 @@ window.MHRFaunaSubmitPage = (function () {
                                     }
                                     alert('✓ Reporte de impacto generado y guardado exitosamente.');
                                     faunaForm.reset();
+                                    reenvioGuardado();
                                     
                                     // Recargar historial
                                     setTimeout(function() { loadFaunaReports({}); }, 500);
@@ -889,7 +893,7 @@ window.MHRFaunaSubmitPage = (function () {
                                 // Guardar reporte de rescate
                                 var rescateCoords = parseCoordsFromText(sitioRescate);
                                 var rescatePayload = {
-                                    fecha_reporte: new Date().toISOString().split('T')[0],
+                                    fecha_reporte: fechaISO,
                                     folio: folio,
                                     responsable: responsable,
                                     cargo: cargo,
@@ -923,6 +927,7 @@ window.MHRFaunaSubmitPage = (function () {
 
                                 // Limpiar formulario
                                 faunaForm.reset();
+                                reenvioGuardado();
                                 
                                 // Recargar historial
                                 setTimeout(function() { loadFaunaReports({}); }, 500);
