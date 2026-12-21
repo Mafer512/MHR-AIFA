@@ -6,6 +6,7 @@ const output = path.join(root, 'dist');
 const entries = [
   'index.html',
   'admin-usuarios.html',
+  '.well-known',
   'CREAR_BUCKETS.html',
   'manifest.webmanifest',
   'sw.js',

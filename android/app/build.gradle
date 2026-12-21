@@ -1,0 +1,49 @@
+plugins { id 'com.android.application' }
+
+// La firma vive fuera del repositorio, que es público. Su ruta se indica con
+//   gradle assembleRelease -PmhrFirma=C:/ruta/firma.properties
+def firma = new Properties()
+if (project.hasProperty('mhrFirma')) file(project.mhrFirma).withInputStream { firma.load(it) }
+
+android {
+    namespace 'com.opnnlu.mhr'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.opnnlu.mhr'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+        // Los mismos datos públicos que usa la página (js/supabase-client.js)
+        buildConfigField 'String', 'BASE', '"https://qygdvvnneywxxqxgymud.supabase.co"'
+        buildConfigField 'String', 'CLAVE_PUBLICA', '"sb_publishable_UFi6gjILa2PndHr0dX7drg_81DLTnZ8"'
+    }
+    signingConfigs {
+        if (firma.archivo) publicar {
+            storeFile file(firma.archivo)
+            storePassword firma.clave
+            keyAlias firma.alias
+            keyPassword firma.clave
+        }
+    }
+    buildTypes {
+        // Para probar: página local y envío al servidor simulado
+        debug {
+            buildConfigField 'String', 'BASE', '"http://localhost:4174"'
+        }
+        release {
+            if (firma.archivo) signingConfig signingConfigs.publicar
+        }
+    }
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // Abre el sitio en Chrome a pantalla completa (Trusted Web Activity)
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

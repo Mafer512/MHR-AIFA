@@ -7,17 +7,22 @@
  *
  * Límite del navegador: con la pantalla apagada u otra app al frente no hay
  * ubicación. Por eso se mantiene encendida la pantalla y, si aun así hubo un
- * hueco, se avisa y queda registrado como hueco.
+ * hueco, se avisa y queda registrado como hueco. Dentro de la app de Android no
+ * existe ese límite: la registra el teléfono (recorrido-nativo.js).
  * ==========================================================================*/
 (function () {
     'use strict';
 
     var Geo = window.MHRRecorridoGeo;
+    var Nativo = window.MHRRecorridoNativo;
+    // Versión del aviso de privacidad. Vacía mientras no se publique: no se muestra
+    // ni se pide. Para publicarlo: aplicar la migración del aviso, poner aquí '1' y
+    // agregar aviso-privacidad.html a scripts/build.js y a sw.js.
+    var AVISO = '';
     var LLAVE_USUARIO = 'mhr_recorrido_usuario';
     var LLAVE_CAMIONETA = 'mhr_recorrido_camioneta';
     var LLAVE_LISTA = 'mhr_camionetas';
     var ENVIO_MS = 5000;
-    var LATIDO_MS = 20000;               // detenida: un punto cada 20 s
     var ABANDONO_MS = 3 * 3600 * 1000;   // igual que el mantenimiento de la base
     var LOTE = 500;
 
@@ -112,21 +117,8 @@
         if (c.accuracy <= Geo.PRECISION_MAXIMA) ultimoBueno = ahora;
         if (!p) return pintar();
 
-        var u = r.ultimo;
-        var quieta = p.velocidad < Geo.QUIETO_MS;
-        var avance = u ? Geo.distancia(u, p) : 0;
-        var vuelta = u && u.rumbo != null && p.rumbo != null ? Math.abs(Geo.giro(u.rumbo, p.rumbo)) : 0;
-        var toca = !u || quieta !== u.quieta || p.t - u.t >= LATIDO_MS ||
-            (!quieta && ((avance >= 8 && p.t - u.t >= 2000) || (avance >= 3 && vuelta >= 12)));
-        if (toca && (!u || p.t > u.t)) {
-            if (u && p.t - u.t <= Geo.HUECO_S * 1000) r.metros += avance;
-            r.puntos.push([
-                p.t, +p.lat.toFixed(6), +p.lng.toFixed(6), +p.velocidad.toFixed(1),
-                p.rumbo == null ? null : Math.round(p.rumbo), Math.round(p.precision)
-            ]);
-            r.ultimo = { t: p.t, lat: p.lat, lng: p.lng, rumbo: p.rumbo, quieta: quieta };
-            sucio = true;
-        }
+        var punto = Geo.registrar(r, p);
+        if (punto) { r.puntos.push(punto); sucio = true; }
         pintar();
     }
 
@@ -194,12 +186,36 @@
     window.addEventListener('pagehide', guardar);
     window.addEventListener('online', enviar);
 
+    // ── Aviso de privacidad ──────────────────────────────────────────────────
+    // En el equipo queda 'leido' (falta avisar a la base) o 'guardado'.
+    function llaveAviso() { return 'mhr_aviso_' + AVISO + ':' + usuario; }
+
+    async function sincronizarAviso() {
+        if (!AVISO) return;
+        var llave = llaveAviso(), estado = localStorage.getItem(llave), res;
+        if (estado === 'guardado') return;
+        if (estado === 'leido') {
+            res = await window.supabaseClient.from('avisos_privacidad_leidos').insert({ version: AVISO });
+            // 23505: ya lo había leído en otro equipo
+            if (!res.error || res.error.code === '23505') localStorage.setItem(llave, 'guardado');
+            return;
+        }
+        res = await window.supabaseClient.from('avisos_privacidad_leidos').select('version')
+            .eq('user_id', usuario).eq('version', AVISO).maybeSingle();
+        if (res.data) { localStorage.setItem(llave, 'guardado'); pintar(); }
+    }
+
+    function avisoLeido() { return !AVISO || !!localStorage.getItem(llaveAviso()); }
+
     // ── Iniciar y finalizar ──────────────────────────────────────────────────
+    function enCurso() { return activo() || Nativo.activo(); }
+
     function iniciar(camioneta) {
-        if (activo()) return;
-        if (!('geolocation' in navigator)) { toast('⚠️ Este dispositivo no tiene ubicación.', 'warning'); return; }
+        if (enCurso()) return;
         localStorage.setItem(LLAVE_CAMIONETA, camioneta);
         document.querySelectorAll('.rec-lista').forEach(function (sel) { sel.value = camioneta; });
+        if (Nativo.disponible) { Nativo.iniciar(camioneta, usuario); pintar(); return; }
+        if (!('geolocation' in navigator)) { toast('⚠️ Este dispositivo no tiene ubicación.', 'warning'); return; }
         cola.push({ id: crypto.randomUUID(), camioneta: camioneta, inicio: Date.now(), fin: null, puntos: [], metros: 0, ultimo: null, abierto: false });
         sucio = true;
         guardar();
@@ -209,7 +225,7 @@
 
     function finalizar() {
         var r = activo();
-        if (!r) return Promise.resolve();
+        if (!r) return Nativo.finalizar().then(pintar);
         detenerGps();
         r.fin = Math.max(Date.now(), r.ultimo ? r.ultimo.t : 0);
         // Sin un solo punto no hay nada que conservar
@@ -252,22 +268,41 @@
     function pintar() {
         if (!barra) return;
         var r = activo();
+        var n = r ? null : Nativo.activo();
         var enRevision = !!document.querySelector('#revision-section.active');
-        barra.hidden = !(usuario && conSesion() && (r || (enRevision && puedeRecorrer())));
-        barra.classList.toggle('activa', !!r);
-        barra.querySelector('.rec-inactiva').hidden = !!r;
-        barra.querySelector('.rec-activa').hidden = !r;
-        if (!r) return;
-        var g = estadoGps();
-        barra.querySelector('.rec-camioneta').textContent = r.camioneta;
-        barra.querySelector('.rec-tiempo').textContent = reloj(Date.now() - r.inicio);
-        barra.querySelector('.rec-km').textContent = (r.metros / 1000).toFixed(1) + ' km';
+        barra.hidden = !(usuario && conSesion() && (r || n || (enRevision && puedeRecorrer())));
+        barra.classList.toggle('activa', !!(r || n));
+        barra.querySelector('.rec-inactiva').hidden = !!(r || n);
+        barra.querySelector('.rec-activa').hidden = !(r || n);
+        if (dialogo) dialogo.querySelector('.rec-aviso').hidden = avisoLeido();
+        if (!r && !n) return;
+        var g = r ? estadoGps() : Nativo.estado();
+        barra.querySelector('.rec-activa strong').textContent = g.falla ? 'Recorrido sin señal' : 'Recorrido en curso';
+        barra.querySelector('.rec-camioneta').textContent = (r || n).camioneta;
+        barra.querySelector('.rec-tiempo').textContent = reloj(Date.now() - (r || n).inicio);
+        // En la app de Android los kilómetros van en la notificación
+        barra.querySelector('.rec-km').textContent = r ? (r.metros / 1000).toFixed(1) + ' km' : '';
         var gps = barra.querySelector('.rec-gps');
         gps.textContent = g.texto;
         gps.className = 'rec-gps ' + g.clase;
-        var n = r.puntos.length;
-        barra.querySelector('.rec-envio').textContent = !navigator.onLine ? 'Sin internet, guardado en el equipo'
-            : n > 20 ? 'Enviando lo guardado' : '';
+        barra.querySelector('.rec-reactivar').hidden = !g.falla;
+        barra.querySelector('.rec-envio').textContent = !r ? ''
+            : !navigator.onLine ? 'Sin internet, guardado en el equipo'
+            : r.puntos.length > 20 ? 'Enviando lo guardado' : '';
+    }
+
+    // La respuesta es un toque nuevo: Chrome lo exige para hablar con la app.
+    var confirmar = document.getElementById('recorrido-confirmar');
+    var alConfirmar = null;
+    function preguntar(titulo, boton, accion) {
+        confirmar.querySelector('h2').textContent = titulo;
+        confirmar.querySelector('.rec-finalizar').textContent = boton;
+        alConfirmar = accion;
+        confirmar.showModal();
+    }
+    if (confirmar) {
+        confirmar.querySelector('.rec-finalizar').addEventListener('click', function () { confirmar.close(); alConfirmar(); });
+        confirmar.querySelector('.rec-despues').addEventListener('click', function () { confirmar.close(); });
     }
 
     function llenarListas(nombres) {
@@ -294,6 +329,17 @@
     function iniciarDesde(cont) {
         var sel = cont.querySelector('.rec-lista');
         if (!sel.value) { toast('Elige tu camioneta para iniciar.', 'warning'); sel.focus(); return false; }
+        if (!avisoLeido()) {
+            var leido = document.getElementById('recorrido-aviso');
+            if (!dialogo.open) {
+                dialogo.querySelector('.rec-lista').value = sel.value;
+                dialogo.showModal();
+                return false;
+            }
+            if (!leido.checked) { toast('Marca que leíste el aviso de privacidad.', 'warning'); leido.focus(); return false; }
+            localStorage.setItem(llaveAviso(), 'leido');
+            sincronizarAviso();
+        }
         iniciar(sel.value);
         return true;
     }
@@ -301,11 +347,16 @@
     if (barra) {
         barra.querySelector('.rec-iniciar').addEventListener('click', function () { iniciarDesde(barra); });
         barra.querySelector('.rec-finalizar').addEventListener('click', function () {
-            if (!confirm('¿Finalizar el recorrido? Se dejará de registrar tu ubicación.')) return;
-            finalizar().then(function () {
-                toast(cola.length ? 'Recorrido guardado. Se enviará al volver la señal.' : '✅ Recorrido finalizado y enviado', 'success');
+            preguntar('¿Finalizar el recorrido?', 'Finalizar', function () {
+                var enApp = !activo();
+                finalizar().then(function () {
+                    toast(enApp ? '✅ Recorrido finalizado'
+                        : cola.length ? 'Recorrido guardado. Se enviará al volver la señal.'
+                        : '✅ Recorrido finalizado y enviado', 'success');
+                });
             });
         });
+        barra.querySelector('.rec-reactivar').addEventListener('click', Nativo.reactivar);
     }
     if (dialogo) {
         dialogo.querySelector('.rec-iniciar').addEventListener('click', function () { if (iniciarDesde(dialogo)) dialogo.close(); });
@@ -318,13 +369,21 @@
     // Cerrar sesión termina el recorrido: nadie queda rastreado después de salir.
     var salir = document.getElementById('logout-btn');
     if (salir) salir.addEventListener('click', function (e) {
-        if (!activo()) return;
+        if (!enCurso()) return;
         e.stopImmediatePropagation();
         e.preventDefault();
-        if (!confirm('Tienes un recorrido en curso. ¿Finalizarlo y cerrar sesión?')) return;
-        var limite = new Promise(function (ok) { setTimeout(ok, 5000); });
-        Promise.race([finalizar(), limite]).then(function () { salir.click(); });
+        preguntar('¿Finalizar el recorrido y cerrar sesión?', 'Finalizar y salir', function () {
+            var limite = new Promise(function (ok) { setTimeout(ok, 5000); });
+            Promise.race([finalizar(), limite]).then(function () { salir.click(); });
+        });
     }, true);
+
+    Nativo.alCambiar(function (que) {
+        if (que === 'terminado') toast('✅ Recorrido finalizado', 'success');
+        pintar();
+    });
+    if (Nativo.disponible) document.body.classList.add('mhr-nativa');
+    if (AVISO) document.querySelectorAll('.enlace-aviso').forEach(function (a) { a.hidden = false; });
 
     // ── Instalar como app ────────────────────────────────────────────────────
     // Chrome avisa cuando el equipo puede instalarla y aún no la tiene.
@@ -373,16 +432,18 @@
         cargarCamionetas();
         await guardar();
         enviar();
+        Nativo.actualizar();
+        sincronizarAviso().catch(function () { /* sin internet: al entrar de nuevo */ });
 
         // Los permisos llegan un momento después de la sesión
         for (var i = 0; i < 40 && !window.MHRViewPermissions.get(); i++) {
             await new Promise(function (ok) { setTimeout(ok, 250); });
         }
         pintar();
-        if (activo()) { toast('📍 Tu recorrido sigue en curso', 'success'); return; }
+        if (enCurso()) { toast('📍 Tu recorrido sigue en curso', 'success'); return; }
         // Se ofrece a quien captura en campo, no a los administradores
         if (puedeRecorrer() && !window.MHRViewPermissions.get().total && dialogo && dialogo.showModal && !dialogo.open) dialogo.showModal();
     });
 
-    window.MHRRecorrido = { activo: activo, finalizar: finalizar };
+    window.MHRRecorrido = { activo: enCurso, finalizar: finalizar };
 })();

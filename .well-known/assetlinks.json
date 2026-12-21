@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.opnnlu.mhr",
+      "sha256_cert_fingerprints": [
+        "F5:93:1E:2B:E6:EB:50:D3:6A:C5:46:6D:CA:0C:16:20:43:21:90:F4:0D:D1:0F:C9:B7:8B:D8:51:98:8A:75:EF"
+      ]
+    }
+  }
+]

@@ -1,6 +1,7 @@
 /* Recorridos: barra del oficial y mapa en vivo del administrador. */
 
 [id^="recorrido-"][hidden],
+.recorrido-dialogo [hidden],
 .recorrido-barra [hidden],
 #mapa-vivo-section [hidden] { display: none; }
 
@@ -78,7 +79,22 @@
 .recorrido-dialogo label { margin: 18px 0 6px; font-weight: 600; }
 .rec-acciones { display: flex; flex-direction: column; gap: 10px; margin: 18px 0 16px; }
 .rec-acciones .rec-iniciar { min-height: 56px; font-size: 17px; }
+.rec-acciones .rec-finalizar { margin-left: 0; }
 .recorrido-dialogo .rec-nota { font-size: 13px; }
+.recorrido-barra a,
+.recorrido-dialogo a,
+.login-footer-note a { color: var(--blue); }
+.login-footer-note a { font-size: 13px; }
+.enlace-aviso[hidden] { display: none; }
+.rec-aviso { margin-top: 18px; padding: 14px 16px; background: #f3f6fb; border-radius: 10px; }
+.rec-aviso h3 { margin: 0 0 4px; font-size: 15px; }
+.recorrido-dialogo .rec-aviso label { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 6px 0 -8px; cursor: pointer; }
+.rec-aviso input { width: 22px; height: 22px; margin: 0; flex: none; }
+.rec-aviso:not([hidden]) ~ .rec-nota,
+body:not(.mhr-nativa) .rec-solo-app,
+.mhr-nativa .rec-solo-web { display: none; }
+.rec-reactivar { background: #15803d; color: #fff; margin-left: auto; }
+.rec-reactivar:not([hidden]) + .rec-finalizar { margin-left: 0; }
 
 /* ── Mapa en vivo ───────────────────────────────────────────────────── */
 #mapa-vivo-section { padding-top: 16px; }
@@ -250,6 +266,7 @@
 @media (max-width: 780px) {
     .rec-inactiva select { flex: 1 1 100%; }
     .rec-inactiva .rec-boton,
+    .rec-reactivar,
     .rec-finalizar { flex: 1 1 100%; margin-left: 0; }
     .mv-marco { display: flex; flex-direction: column; height: auto; }
     .mv-marco:fullscreen { overflow: auto; }

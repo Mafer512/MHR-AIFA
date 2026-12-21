@@ -21,6 +21,7 @@
 
     var PRECISION_MAXIMA = 40;  // lecturas peores que esto no se registran
     var QUIETO_MS = 0.8;        // m/s; debajo de esto se considera detenida
+    var LATIDO_MS = 20000;      // detenida: un punto cada 20 s
 
     // Metros por grado de longitud a cualquier latitud (elipsoide WGS-84)
     function metrosLng(lat) {
@@ -133,6 +134,29 @@
         return { agregar: agregar };
     }
 
+    // ── Qué puntos se guardan ────────────────────────────────────────────────
+    /**
+     * Decide si el punto `p` del filtro se conserva en el recorrido `r`
+     * ({ultimo, metros}, que actualiza). Devuelve la fila a enviar o null.
+     * android/…/Trazador.java hace lo mismo: si cambia aquí, cambia allá
+     * (scripts/quality/comparar-filtro-android.js lo comprueba).
+     */
+    function registrar(r, p) {
+        var u = r.ultimo;
+        var quieta = p.velocidad < QUIETO_MS;
+        var avance = u ? distancia(u, p) : 0;
+        var vuelta = u && u.rumbo != null && p.rumbo != null ? Math.abs(giro(u.rumbo, p.rumbo)) : 0;
+        var toca = !u || quieta !== u.quieta || p.t - u.t >= LATIDO_MS ||
+            (!quieta && ((avance >= 8 && p.t - u.t >= 2000) || (avance >= 3 && vuelta >= 12)));
+        if (!toca || (u && p.t <= u.t)) return null;
+        if (u && p.t - u.t <= HUECO_S * 1000) r.metros += avance;
+        r.ultimo = { t: p.t, lat: p.lat, lng: p.lng, rumbo: p.rumbo, quieta: quieta };
+        return [
+            p.t, +p.lat.toFixed(6), +p.lng.toFixed(6), +p.velocidad.toFixed(1),
+            p.rumbo == null ? null : Math.round(p.rumbo), Math.round(p.precision)
+        ];
+    }
+
     // ── Pistas ───────────────────────────────────────────────────────────────
     /** filas de la tabla pistas_eje → ejes en metros */
     function prepararEjes(filas) {
@@ -203,7 +227,7 @@
 
     var api = {
         PRECISION_MAXIMA: PRECISION_MAXIMA, QUIETO_MS: QUIETO_MS, HUECO_S: HUECO_S,
-        distancia: distancia, rumboEntre: rumboEntre, giro: giro, crearFiltro: crearFiltro,
+        distancia: distancia, rumboEntre: rumboEntre, giro: giro, crearFiltro: crearFiltro, registrar: registrar,
         prepararEjes: prepararEjes, pistaDe: pistaDe, tramo: tramo,
         coberturaVacia: coberturaVacia, marcar: marcar, porcentaje: porcentaje, leerPuntos: leerPuntos
     };
