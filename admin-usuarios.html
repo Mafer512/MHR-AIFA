@@ -497,12 +497,8 @@
                     <option value="">-- Seleccionar --</option>
                     <option value="admin">admin</option>
                     <option value="editor">editor</option>
-                    <option value="viewer">viewer</option>
-                    <option value="colab_viewer">colab_viewer</option>
-                    <option value="colab_editor">colab_editor</option>
+                    <option value="lector">lector</option>
                     <option value="control_fauna">control_fauna</option>
-                    <option value="servicio_medico">servicio_medico</option>
-                    <option value="ingenieria">ingenieria</option>
                   </select>
                 </div>
                 <div class="col-md-2">
@@ -1088,11 +1084,21 @@
   // CONSTANTES
   // ════════════════════════════════════════════════
   var ROLE_COLORS = {
-    admin: 'danger', editor: 'warning', viewer: 'secondary',
-    colab_viewer: 'info', colab_editor: 'primary',
-    control_fauna: 'success', servicio_medico: 'success'
+    superadmin: 'dark', admin: 'danger', editor: 'warning',
+    lector: 'secondary', viewer: 'secondary', control_fauna: 'success'
   };
-  var VALID_ROLES = ['admin','editor','viewer','colab_viewer','colab_editor','control_fauna','servicio_medico'];
+  // Roles propios de MHR. Los de otros sistemas (colab_*, servicio_medico) ya
+  // no se ofrecen; "viewer" equivale a "lector".
+  var VALID_ROLES = ['admin','editor','lector','control_fauna'];
+
+  // Incluye siempre el rol real del usuario: si faltara, el navegador mostraría
+  // la primera opción ("admin") aunque la persona tenga otro rol.
+  function _roleOptions(role) {
+    var roles = VALID_ROLES.indexOf(role) === -1 ? [role].concat(VALID_ROLES) : VALID_ROLES;
+    return roles.map(function (r) {
+      return '<option value="' + _esc(r) + '"' + (r === role ? ' selected' : '') + '>' + _esc(r) + '</option>';
+    }).join('');
+  }
 
   // ════════════════════════════════════════════════
   // ESTADO
@@ -1172,7 +1178,7 @@
     var main   = document.getElementById('au-main');
     var denied = document.getElementById('au-access-denied');
 
-    if (role === 'admin' || role === 'superuser') {
+    if (['admin', 'superuser', 'superadmin'].indexOf(role) !== -1) {
       if (main)   main.style.display   = '';
       if (denied) denied.style.display = 'none';
       _buildRegSections();
@@ -1491,7 +1497,7 @@
           '<span class="fw-semibold" style="color:#1e293b;font-size:13.5px">' + _esc(u.full_name || u.username || u.email) + '</span>' +
           (isOnline ? '<span class="badge bg-success badge-xs"><i class="fa fa-circle me-1" style="font-size:6px"></i>En línea</span>' : '') +
           (isBaja   ? '<span class="badge bg-danger badge-xs">BAJA</span>' : '') +
-          '<span class="badge bg-' + rColor + ' badge-xs">' + role + '</span>' +
+          '<span id="au-role-badge-' + sid + '" class="badge bg-' + rColor + ' badge-xs">' + _esc(role) + '</span>' +
           (u.cargo ? '<span class="badge" style="background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;font-size:9px;font-weight:600"><i class="fa fa-id-badge me-1" style="font-size:7px"></i>' + _esc(u.cargo) + '</span>' : '') +
           (areaLabel ? '<span class="badge" style="background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;font-size:9px;font-weight:600">' +
             '<i class="fa fa-building me-1" style="font-size:7px"></i>' + _esc(areaLabel) + '</span>' : '') +
@@ -1507,9 +1513,7 @@
         '<select id="au-sel-' + sid + '" class="form-select form-select-sm au-role-sel"' +
           ' style="width:130px" data-prev-role="' + role + '"' +
           ' onchange="auChangeRole(\'' + uid + '\',this)">' +
-          VALID_ROLES.map(function (r) {
-            return '<option value="' + r + '"' + (r === role ? ' selected' : '') + '>' + r + '</option>';
-          }).join('') +
+          _roleOptions(role) +
         '</select>' +
         '<button class="au-action-btn" title="Área" onclick="auTogglePanel(\'' + sid + '\',\'area\')"><i class="fa fa-building"></i></button>' +
         '<button class="au-action-btn" title="Cargo" onclick="auTogglePanel(\'' + sid + '\',\'cargo\')"><i class="fa fa-id-badge"></i></button>' +
@@ -1757,6 +1761,11 @@
       var u = _auUsers.find(function (x) { return x.user_id === userId; });
       if (u) u.role = newRole;
       selectEl.dataset.prevRole = newRole;
+      var badge = _el(selectEl.id.replace('au-sel-', 'au-role-badge-'));
+      if (badge) {
+        badge.textContent = newRole;
+        badge.className = 'badge bg-' + (ROLE_COLORS[newRole] || 'secondary') + ' badge-xs';
+      }
       showToast('Rol actualizado a "' + newRole + '"', 'success');
     } catch (e) {
       showToast('Error: ' + e.message, 'danger');
