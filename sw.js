@@ -1,4 +1,4 @@
-const APP_VERSION = '20260824.1';
+const APP_VERSION = '20261221.1';
 const CACHE_PREFIX = 'mhr-cache-';
 const CACHE_NAME = CACHE_PREFIX + APP_VERSION;
 
@@ -9,6 +9,7 @@ const SHELL_FILES = [
     './manifest.webmanifest',
     './js/mhr-utils.js',
     './assets/css/main.css',
+    './assets/css/fauna-statistics.css',
     './assets/css/select-enhancer.css',
     './js/ui/select-enhancer.js',
     './logo.png',

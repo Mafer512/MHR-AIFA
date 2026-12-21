@@ -407,7 +407,7 @@
             if (r.pdf_url) {
                 var pdfHref = r.pdf_url;
                 if (pdfHref && !pdfHref.startsWith('http')) {
-                    pdfHref = 'https://fgstncvuuhpgyzmjceyr.supabase.co/storage/v1/object/public/reports/' + pdfHref;
+                    pdfHref = 'https://qygdvvnneywxxqxgymud.supabase.co/storage/v1/object/public/reports/' + pdfHref;
                 }
                 pdfCell = '<button class="hso-pdf-btn" data-pdf-url="' + esc(pdfHref) + '" ' +
                     'style="background:none;border:none;cursor:pointer;color:#1d4ed8;text-decoration:underline;font-weight:500;font-size:inherit;padding:0;">Ver PDF</button>';

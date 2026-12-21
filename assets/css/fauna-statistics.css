@@ -1,0 +1,920 @@
+/* ================================================================
+   ESTADISTICA DE FAUNA
+   Jerarquia visual y comportamiento responsive del tablero AIFA.
+   ================================================================ */
+
+#estadistica-fauna-section {
+    --fes-ink: #14213d;
+    --fes-muted: #66758c;
+    --fes-line: #dce4ef;
+    --fes-soft: #f6f8fb;
+    --fes-green: #17824f;
+    --fes-green-dark: #0d653d;
+    --fes-green-soft: #eaf7f0;
+    --fes-teal: #087f8c;
+    --fes-violet: #6557c8;
+    --fes-amber: #bd7410;
+    max-width: 1720px;
+    margin-inline: auto;
+}
+
+#estadistica-fauna-section #fes-heading {
+    margin: 0 0 14px;
+    color: var(--fes-ink);
+    font-size: clamp(24px, 2vw, 32px);
+    letter-spacing: -0.035em;
+}
+
+.fes-context-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    background: rgba(239, 246, 255, 0.9) !important;
+    border: 1px solid #bfdbfe !important;
+    border-radius: 12px !important;
+    padding: 11px 15px !important;
+    margin-bottom: 16px !important;
+    color: #1e40af !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.fes-context-banner__icon {
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    color: #2563eb;
+    background: #dbeafe;
+    border-radius: 9px;
+}
+
+.fes-context-banner__icon svg,
+.fes-tab-icon svg,
+.fes-section-icon svg,
+.fes-kpi__icon svg,
+.fes-button svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+}
+
+.fes-context-banner__copy {
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.fes-context-banner[data-scope="afac"] {
+    color: #115e59 !important;
+    background: rgba(240, 253, 250, 0.92) !important;
+    border-color: #99f6e4 !important;
+}
+
+.fes-context-banner[data-scope="afac"] .fes-context-banner__icon {
+    color: #0f766e;
+    background: #ccfbf1;
+}
+
+.fes-primary-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px !important;
+    padding: 6px !important;
+    margin-bottom: 18px !important;
+    border: 1px solid var(--fes-line) !important;
+    border-bottom-width: 1px !important;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.72);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.fes-primary-tab {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+    padding: 11px 14px !important;
+    margin: 0 !important;
+    border: 1px solid transparent !important;
+    border-radius: 10px;
+    color: #66758c !important;
+    background: transparent !important;
+    text-align: left;
+    cursor: pointer;
+    transition: color 160ms ease, background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.fes-primary-tab:hover {
+    color: var(--fes-ink) !important;
+    background: rgba(255, 255, 255, 0.78) !important;
+}
+
+.fes-primary-tab.is-active {
+    color: var(--fes-ink) !important;
+    background: #fff !important;
+    border-color: #d5deea !important;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.08);
+}
+
+.fes-primary-tab[data-tone="impactos"].is-active .fes-tab-icon {
+    color: #1d4ed8;
+    background: #e7efff;
+}
+
+.fes-primary-tab[data-tone="rescates"].is-active .fes-tab-icon {
+    color: var(--fes-green);
+    background: var(--fes-green-soft);
+}
+
+.fes-tab-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    border-radius: 10px;
+    color: #718096;
+    background: #edf1f6;
+}
+
+.fes-primary-tab__copy {
+    min-width: 0;
+}
+
+.fes-primary-tab__copy strong,
+.fes-primary-tab__copy small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fes-primary-tab__copy strong {
+    font-size: 13px;
+    line-height: 1.3;
+}
+
+.fes-primary-tab__copy small {
+    margin-top: 2px;
+    color: #8794a7;
+    font-size: 10px;
+    font-weight: 500;
+}
+
+.fes-rescue-dashboard {
+    color: var(--fes-ink);
+}
+
+.fes-view-tabs {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 18px;
+    border: 1px solid var(--fes-line);
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.72);
+}
+
+.fes-view-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 8px 14px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 8px;
+    color: #66758c !important;
+    background: transparent !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    cursor: pointer;
+    transition: color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+}
+
+.fes-view-tab svg {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+}
+
+.fes-view-tab:hover {
+    color: var(--fes-green-dark) !important;
+    background: rgba(234, 247, 240, 0.7) !important;
+}
+
+.fes-view-tab.is-active {
+    color: var(--fes-green-dark) !important;
+    background: #fff !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
+}
+
+.fes-rescue-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 22px 24px;
+    margin-bottom: 14px;
+    overflow: hidden;
+    position: relative;
+    border: 1px solid #cfe4d9;
+    border-radius: 16px;
+    background:
+        radial-gradient(circle at 94% 0%, rgba(23, 130, 79, 0.13), transparent 34%),
+        linear-gradient(135deg, #ffffff 0%, #f4fbf7 100%);
+    box-shadow: 0 8px 24px rgba(20, 33, 61, 0.07);
+}
+
+.fes-rescue-hero::after {
+    content: '';
+    position: absolute;
+    right: -28px;
+    bottom: -76px;
+    width: 190px;
+    height: 190px;
+    border: 30px solid rgba(23, 130, 79, 0.045);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.fes-rescue-hero__copy,
+.fes-rescue-hero__actions {
+    position: relative;
+    z-index: 1;
+}
+
+.fes-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 6px;
+    color: var(--fes-green-dark);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+}
+
+.fes-eyebrow::before {
+    content: '';
+    width: 20px;
+    height: 2px;
+    border-radius: 99px;
+    background: var(--fes-green);
+}
+
+.fes-rescue-hero h2 {
+    margin: 0;
+    color: var(--fes-ink);
+    font-size: clamp(20px, 2vw, 27px);
+    letter-spacing: -0.035em;
+}
+
+.fes-rescue-hero p {
+    max-width: 690px;
+    margin: 7px 0 0;
+    color: var(--fes-muted);
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.fes-rescue-hero__actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 7px;
+    flex: 0 0 auto;
+}
+
+.fes-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 9px 14px;
+    border: 1px solid #b8d7c7;
+    border-radius: 9px;
+    color: var(--fes-green-dark);
+    background: #fff;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 750;
+    cursor: pointer;
+    box-shadow: 0 2px 7px rgba(20, 33, 61, 0.06);
+    transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.fes-button:hover {
+    transform: translateY(-1px);
+    border-color: #82b99d;
+    box-shadow: 0 5px 12px rgba(20, 33, 61, 0.1);
+}
+
+.fes-button:disabled {
+    opacity: 0.65;
+    cursor: wait;
+    transform: none;
+}
+
+.fes-button.is-loading svg {
+    animation: fes-spin 850ms linear infinite;
+}
+
+.fes-updated-at {
+    color: #7a8799;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.fes-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.fes-kpi {
+    min-width: 0;
+    min-height: 128px;
+    padding: 17px;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--fes-line);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 5px 16px rgba(20, 33, 61, 0.055);
+}
+
+.fes-kpi::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: var(--kpi-accent);
+}
+
+.fes-kpi--green { --kpi-accent: var(--fes-green); --kpi-soft: var(--fes-green-soft); }
+.fes-kpi--teal { --kpi-accent: var(--fes-teal); --kpi-soft: #e8f7f8; }
+.fes-kpi--violet { --kpi-accent: var(--fes-violet); --kpi-soft: #f0eefc; }
+.fes-kpi--amber { --kpi-accent: var(--fes-amber); --kpi-soft: #fff4e4; }
+
+.fes-kpi__topline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 13px;
+}
+
+.fes-kpi__label {
+    color: #65748a;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.065em;
+    line-height: 1.35;
+    text-transform: uppercase;
+}
+
+.fes-kpi__icon {
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    border-radius: 10px;
+    color: var(--kpi-accent);
+    background: var(--kpi-soft);
+}
+
+.fes-kpi__value {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--fes-ink);
+    font-size: clamp(21px, 1.7vw, 28px);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.14;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.fes-kpi__value--number {
+    display: block;
+    font-size: clamp(30px, 2.5vw, 40px);
+    line-height: 0.95;
+}
+
+.fes-kpi__note {
+    margin-top: 6px;
+    overflow: hidden;
+    color: #8490a1;
+    font-size: 10px;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fes-rescue-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.16fr) minmax(360px, 0.84fr);
+    gap: 14px;
+    margin-bottom: 14px;
+    align-items: stretch;
+}
+
+.fes-rescue-grid--equal {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.fes-data-card {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--fes-line);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 5px 18px rgba(20, 33, 61, 0.055);
+}
+
+.fes-data-card__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 57px;
+    padding: 13px 16px;
+    border-bottom: 1px solid #e7ecf3;
+}
+
+.fes-data-card__title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.fes-section-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 31px;
+    height: 31px;
+    flex: 0 0 31px;
+    border-radius: 9px;
+    color: var(--fes-green-dark);
+    background: var(--fes-green-soft);
+}
+
+.fes-data-card__header h3 {
+    margin: 0;
+    color: var(--fes-ink);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.025em;
+    line-height: 1.35;
+    text-transform: uppercase;
+}
+
+.fes-data-card__header p {
+    margin: 2px 0 0;
+    color: #8a96a6;
+    font-size: 10px;
+}
+
+.fes-card-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    padding: 5px 9px;
+    border: 1px solid #d4e8dd;
+    border-radius: 99px;
+    color: var(--fes-green-dark);
+    background: #f1faf5;
+    font-size: 10px;
+    font-weight: 750;
+}
+
+.fes-card-badge::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #23a566;
+    box-shadow: 0 0 0 3px rgba(35, 165, 102, 0.12);
+}
+
+.fes-map-wrap {
+    padding: 12px;
+}
+
+#estadistica-fauna-section #fes-res-map {
+    height: 342px !important;
+    border: 1px solid #d7e0eb !important;
+    border-radius: 10px !important;
+    background: #eef2f6;
+}
+
+.fes-table-wrap {
+    width: 100%;
+    max-height: 366px;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #c7d2df transparent;
+}
+
+.fes-data-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 12px;
+}
+
+.fes-data-table thead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+.fes-data-table th {
+    padding: 10px 12px;
+    border-bottom: 1px solid #dfe6ef;
+    color: #64748b;
+    background: #f6f8fb;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.055em;
+    text-align: left;
+    text-transform: uppercase;
+}
+
+.fes-data-table th:last-child,
+.fes-data-table .fes-table-count {
+    text-align: right;
+}
+
+.fes-data-table tbody tr {
+    transition: background 120ms ease;
+}
+
+.fes-data-table tbody tr:hover {
+    background: #f8fbf9;
+}
+
+.fes-data-table td,
+.fes-table-cell,
+.fes-table-count,
+.fes-table-bar-cell {
+    padding: 10px 12px;
+    border-bottom: 1px solid #edf1f5;
+    color: #344258;
+    vertical-align: middle;
+}
+
+.fes-data-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.fes-table-label {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fes-count-badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 25px;
+    height: 25px;
+    padding-inline: 7px;
+    border-radius: 8px;
+    color: var(--fes-green-dark);
+    background: var(--fes-green-soft);
+    font-weight: 800;
+}
+
+.fes-table-bar-cell {
+    width: 34%;
+    min-width: 105px;
+}
+
+.fes-distribution-track {
+    height: 7px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: #e7edf3;
+}
+
+.fes-distribution-bar {
+    width: var(--fes-progress, 0%);
+    height: 100%;
+    border-radius: inherit;
+    background: #2563eb;
+}
+
+.fes-rescue-dashboard .fes-distribution-bar {
+    background: linear-gradient(90deg, #32a36e, #13804e);
+}
+
+.fes-empty-row td,
+.fes-empty-state {
+    padding: 30px 16px !important;
+    color: #8793a4 !important;
+    text-align: center !important;
+}
+
+.fes-trend-card {
+    margin-bottom: 2px;
+}
+
+.fes-trend-body {
+    padding: 19px 18px 14px;
+    overflow-x: auto;
+}
+
+.fes-chart-frame {
+    min-width: 610px;
+    padding-top: 4px;
+    background-image: repeating-linear-gradient(to top, #edf1f5 0, #edf1f5 1px, transparent 1px, transparent 35px);
+    background-position: 0 14px;
+}
+
+#estadistica-fauna-section #fes-res-mensual-bars {
+    display: flex !important;
+    align-items: flex-end !important;
+    gap: 8px !important;
+    height: 150px !important;
+    padding: 0 4px !important;
+    border-bottom: 1px solid #cbd5e1;
+}
+
+#estadistica-fauna-section #fes-res-mensual-labels {
+    display: flex !important;
+    gap: 8px !important;
+    margin-top: 7px !important;
+    padding: 0 4px !important;
+    color: #7d8999 !important;
+    font-size: 9px !important;
+}
+
+.fes-chart-column {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.fes-chart-value {
+    min-height: 17px;
+    margin-bottom: 3px;
+    color: #415065;
+    font-size: 9px;
+    font-weight: 800;
+}
+
+.fes-chart-bar {
+    width: min(72%, 34px);
+    min-height: var(--fes-min-height, 0);
+    height: var(--fes-height, 0%);
+    border-radius: 6px 6px 2px 2px;
+    box-shadow: 0 3px 7px rgba(20, 124, 77, 0.18);
+}
+
+#fes-res-mensual-bars .fes-chart-bar {
+    background: linear-gradient(180deg, #32a36e 0%, #147c4d 100%) !important;
+}
+
+.fes-chart-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fes-map-panel {
+    color: var(--fes-ink);
+}
+
+.fes-map-card {
+    overflow: hidden;
+    border: 1px solid var(--fes-line);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 6px 20px rgba(20, 33, 61, 0.06);
+}
+
+.fes-map-filters {
+    padding: 15px;
+    border-bottom: 1px solid var(--fes-line);
+    background: #f7f9fc;
+}
+
+.fes-map-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.fes-map-filter label {
+    display: block;
+    margin-bottom: 5px;
+    color: #617086;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+.fes-map-filter select {
+    width: 100%;
+    min-height: 38px;
+    padding: 8px 10px;
+    border: 1px solid #cdd7e3;
+    border-radius: 8px;
+    color: #27364c;
+    background: #fff;
+    font: inherit;
+    font-size: 12px;
+}
+
+.fes-map-filter select:focus {
+    outline: 3px solid rgba(23, 130, 79, 0.12);
+    border-color: #70ad8f;
+}
+
+.fes-map-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 15px;
+    color: #59687d;
+    background: #fff;
+    font-size: 11px;
+}
+
+.fes-map-status__count {
+    color: var(--fes-ink);
+    font-weight: 800;
+}
+
+.fes-map-status__spacer {
+    flex: 1;
+}
+
+.fes-map-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+#estadistica-fauna-section #fes-res-map-big {
+    height: min(610px, 68vh) !important;
+    min-height: 430px;
+    border: 0 !important;
+    border-top: 1px solid var(--fes-line) !important;
+    border-radius: 0 !important;
+    background: #e7edf3 !important;
+}
+
+#estadistica-fauna-section button:focus-visible,
+#estadistica-fauna-section select:focus-visible {
+    outline: 3px solid rgba(37, 99, 235, 0.22);
+    outline-offset: 2px;
+}
+
+@keyframes fes-spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (max-width: 1180px) {
+    .fes-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .fes-rescue-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .fes-table-wrap {
+        max-height: 320px;
+    }
+}
+
+@media (max-width: 820px) {
+    .fes-map-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 680px) {
+    #estadistica-fauna-section #fes-heading {
+        margin-top: 6px;
+        font-size: 23px;
+    }
+
+    .fes-context-banner {
+        align-items: flex-start;
+    }
+
+    .fes-primary-tabs {
+        grid-template-columns: 1fr;
+    }
+
+    .fes-primary-tab__copy small {
+        display: none;
+    }
+
+    .fes-rescue-hero {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 16px;
+        padding: 19px;
+    }
+
+    .fes-rescue-hero__actions {
+        width: 100%;
+        align-items: stretch;
+    }
+
+    .fes-updated-at {
+        text-align: center;
+    }
+
+    .fes-kpi-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .fes-kpi {
+        min-height: 116px;
+    }
+
+    .fes-data-card__header {
+        align-items: flex-start;
+    }
+
+    .fes-card-badge {
+        max-width: 42%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .fes-map-filter-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .fes-map-status__spacer {
+        display: none;
+    }
+
+    .fes-map-legend {
+        width: 100%;
+    }
+}
+
+@media (max-width: 460px) {
+    .fes-view-tabs {
+        display: flex;
+        width: 100%;
+    }
+
+    .fes-view-tab {
+        flex: 1;
+    }
+
+    .fes-data-card__header {
+        padding: 12px;
+    }
+
+    .fes-data-card__header p {
+        display: none;
+    }
+
+    .fes-table-bar-cell,
+    .fes-data-table th[data-column="distribution"] {
+        display: none;
+    }
+
+    #estadistica-fauna-section #fes-res-map {
+        height: 285px !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fes-primary-tab,
+    .fes-view-tab,
+    .fes-button,
+    .fes-data-table tbody tr {
+        transition: none;
+    }
+}

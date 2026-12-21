@@ -2,8 +2,8 @@
     // Configuración de Supabase (solo cliente público, sin service role en frontend)
     var RUNTIME_CONFIG = window.__MHR_CONFIG || {};
     var APP_CONFIG = {
-        supabaseUrl: RUNTIME_CONFIG.supabaseUrl || 'https://fgstncvuuhpgyzmjceyr.supabase.co',
-        supabaseAnonKey: RUNTIME_CONFIG.supabaseAnonKey || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZnc3RuY3Z1dWhwZ3l6bWpjZXlyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU4NzQ0NDQsImV4cCI6MjA4MTQ1MDQ0NH0.YEDIKuWt5iKUEI0BAvidINUz0aZBvQM0h6XRJ-uslB8',
+        supabaseUrl: RUNTIME_CONFIG.supabaseUrl || 'https://qygdvvnneywxxqxgymud.supabase.co',
+        supabaseAnonKey: RUNTIME_CONFIG.supabaseAnonKey || 'sb_publishable_UFi6gjILa2PndHr0dX7drg_81DLTnZ8',
         // Opcional para producción: Edge Function que devuelva { signedUrl }
         signedUrlFunction: RUNTIME_CONFIG.signedUrlFunction || 'mhr-signed-url',
         signedUrlExpiresIn: Number(RUNTIME_CONFIG.signedUrlExpiresIn || 3600)

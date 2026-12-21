@@ -7,7 +7,7 @@
     <title>MHR · AIFA</title>
     <meta name="description" content="Sistema institucional de reportes de mantenimiento y seguridad operacional del Aeropuerto Internacional Felipe Ángeles.">
     <!-- PWA: manifest e iconos -->
-    <link rel="manifest" href="./manifest.webmanifest?v=20260824.1">
+    <link rel="manifest" href="./manifest.webmanifest?v=20261221.1">
     <meta name="theme-color" content="#1e3a5f">
     <meta name="color-scheme" content="dark light">
     <meta name="application-name" content="MHR">
@@ -27,7 +27,7 @@
         (function () {
             if (!('serviceWorker' in navigator)) return;
 
-            var PWA_VERSION = '20260824.1';
+            var PWA_VERSION = '20261221.1';
             var hadController = !!navigator.serviceWorker.controller;
             var reloadingForUpdate = false;
             var registration = null;
@@ -2057,19 +2057,24 @@
         <div id="estadistica-fauna-section" class="content-section">
             <h1 id="fes-heading">Estadística AIFA</h1>
 
-            <div id="fes-scope-description" style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 16px;margin-bottom:18px;font-size:12px;color:#1e40af;line-height:1.5;">
-                Indicadores construidos exclusivamente con los registros internos AIFA de <strong>Impacto o Posible Impacto</strong> y <strong>Fauna Rescatada y Reubicada</strong>.
+            <div id="fes-scope-description" class="fes-context-banner" data-scope="aifa">
+                <span class="fes-context-banner__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+                </span>
+                <span class="fes-context-banner__copy">Indicadores construidos exclusivamente con los registros internos AIFA de <strong>Impacto o Posible Impacto</strong> y <strong>Fauna Rescatada y Reubicada</strong>.</span>
             </div>
 
             <!-- Fuentes AIFA: Impactos / Fauna reubicada -->
-            <div id="fes-aifa-kind-tabs" style="display:flex;gap:0;border-bottom:2px solid #e2e8f0;margin-bottom:20px;">
-                <button id="fes-tab-impactos" onclick="fesSwitchTab('impactos')"
-                    style="padding:10px 24px;font-size:14px;font-weight:600;background:none;border:none;border-bottom:3px solid #2563eb;color:#2563eb;cursor:pointer;transition:all .15s;margin-bottom:-2px;">
-                    ✈️ Impactos / Posibles Impactos
+            <div id="fes-aifa-kind-tabs" class="fes-primary-tabs" role="tablist" aria-label="Tipo de estadística AIFA">
+                <button id="fes-tab-impactos" class="fes-primary-tab is-active" data-tone="impactos" type="button"
+                    role="tab" aria-selected="true" aria-controls="fes-panel-impactos" onclick="fesSwitchTab('impactos')">
+                    <span class="fes-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 9.6 14.4M22 2l-7.7 20-4.7-7.6L2 9.7 22 2Z"/></svg></span>
+                    <span class="fes-primary-tab__copy"><strong>Impactos / Posibles Impactos</strong><small>Eventos y afectaciones operacionales</small></span>
                 </button>
-                <button id="fes-tab-rescates" onclick="fesSwitchTab('rescates')"
-                    style="padding:10px 24px;font-size:14px;font-weight:600;background:none;border:none;border-bottom:3px solid transparent;color:#64748b;cursor:pointer;transition:all .15s;margin-bottom:-2px;">
-                    🐾 Fauna Rescatada y Reubicada
+                <button id="fes-tab-rescates" class="fes-primary-tab" data-tone="rescates" type="button"
+                    role="tab" aria-selected="false" aria-controls="fes-panel-rescates" onclick="fesSwitchTab('rescates')">
+                    <span class="fes-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 12.5c2.3-2.1 4.7-2.1 7 0 2 1.8 3.3 4.5 2.1 6.4-1.1 1.8-3.7 1.2-5.6.2-1.9 1-4.5 1.6-5.6-.2-1.2-1.9.1-4.6 2.1-6.4Z"/><ellipse cx="5.4" cy="9" rx="2" ry="2.7" transform="rotate(-28 5.4 9)"/><ellipse cx="18.6" cy="9" rx="2" ry="2.7" transform="rotate(28 18.6 9)"/><ellipse cx="9.2" cy="5.6" rx="2" ry="2.7" transform="rotate(-8 9.2 5.6)"/><ellipse cx="14.8" cy="5.6" rx="2" ry="2.7" transform="rotate(8 14.8 5.6)"/></svg></span>
+                    <span class="fes-primary-tab__copy"><strong>Fauna Rescatada y Reubicada</strong><small>Rescates, destinos y cobertura geográfica</small></span>
                 </button>
             </div>
 
@@ -2582,129 +2587,133 @@
                 </div>
 
             <!-- ══════════════ TAB: RESCATES ══════════════ -->
-            <div id="fes-panel-rescates" style="display:none;">
+            <div id="fes-panel-rescates" class="fes-rescue-dashboard" style="display:none;" role="tabpanel" aria-labelledby="fes-tab-rescates">
 
-                <!-- ── Sub-tabs: Resumen / Mapa ── -->
-                <div style="display:flex;gap:0;border-bottom:2px solid #e2e8f0;margin-bottom:20px;">
-                    <button id="fes-subtab-res-resumen" onclick="fesSwitchSubTab('res-resumen')"
-                        style="padding:8px 20px;font-size:13px;font-weight:600;background:none;border:none;border-bottom:3px solid #16a34a;color:#16a34a;cursor:pointer;transition:all .15s;margin-bottom:-2px;">
-                        📊 Resumen
+                <!-- Vistas del tablero de rescates -->
+                <div class="fes-view-tabs" role="tablist" aria-label="Vistas de fauna rescatada">
+                    <button id="fes-subtab-res-resumen" class="fes-view-tab is-active" type="button" role="tab"
+                        aria-selected="true" aria-controls="fes-sub-res-resumen" onclick="fesSwitchSubTab('res-resumen')">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>
+                        Resumen
                     </button>
-                    <button id="fes-subtab-mapa-res" onclick="fesSwitchSubTab('mapa-res')"
-                        style="padding:8px 20px;font-size:13px;font-weight:600;background:none;border:none;border-bottom:3px solid transparent;color:#64748b;cursor:pointer;transition:all .15s;margin-bottom:-2px;">
-                        🗺️ Mapa
+                    <button id="fes-subtab-mapa-res" class="fes-view-tab" type="button" role="tab"
+                        aria-selected="false" aria-controls="fes-sub-mapa-res" onclick="fesSwitchSubTab('mapa-res')">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 5-3 8 3 5-3v15l-5 3-8-3-5 3V6Z"/><path d="M8 3v15M16 6v15"/></svg>
+                        Mapa detallado
                     </button>
                 </div>
 
-                <!-- ══ PANEL: RESUMEN RESCATES ══ -->
-                <div id="fes-sub-res-resumen">
-                <!-- KPI Cards rescates -->
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:24px;">
-                    <div style="background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border-radius:12px;padding:18px;text-align:center;box-shadow:0 4px 12px rgba(22,163,74,.25);">
-                        <div style="font-size:2.4em;font-weight:800;line-height:1;" id="fes-res-total">–</div>
-                        <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-top:6px;opacity:.9;">Reportes de Reubicación</div>
+                <!-- PANEL: RESUMEN RESCATES -->
+                <div id="fes-sub-res-resumen" role="tabpanel" aria-labelledby="fes-subtab-res-resumen">
+                <section class="fes-rescue-hero" aria-labelledby="fes-rescue-title">
+                    <div class="fes-rescue-hero__copy">
+                        <div class="fes-eyebrow">Control de fauna · AIFA</div>
+                        <h2 id="fes-rescue-title">Panorama de rescates y reubicaciones</h2>
+                        <p>Consulta la distribución de especies atendidas, las instituciones responsables y los destinos de liberación registrados.</p>
                     </div>
-                    <div style="background:linear-gradient(135deg,#0891b2,#0e7490);color:#fff;border-radius:12px;padding:18px;text-align:center;box-shadow:0 4px 12px rgba(8,145,178,.25);">
-                        <div style="font-size:1.3em;font-weight:800;line-height:1.2;padding:4px 0;" id="fes-res-especie-top">–</div>
-                        <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-top:6px;opacity:.9;">Especie Más Rescatada</div>
+                    <div class="fes-rescue-hero__actions">
+                        <button id="fes-res-refresh-btn" class="fes-button" type="button">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66L20 8"/><path d="M20 3v5h-5"/></svg>
+                            <span>Actualizar datos</span>
+                        </button>
+                        <span id="fes-res-updated-at" class="fes-updated-at" aria-live="polite">Esperando actualización</span>
                     </div>
-                    <div style="background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;border-radius:12px;padding:18px;text-align:center;box-shadow:0 4px 12px rgba(124,58,237,.25);">
-                        <div style="font-size:1.3em;font-weight:800;line-height:1.2;padding:4px 0;" id="fes-res-clase-top">–</div>
-                        <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-top:6px;opacity:.9;">Clase Más Rescatada</div>
-                    </div>
-                    <div style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border-radius:12px;padding:18px;text-align:center;box-shadow:0 4px 12px rgba(245,158,11,.25);">
-                        <div style="font-size:1.3em;font-weight:800;line-height:1.2;padding:4px 0;" id="fes-res-sitio-top">–</div>
-                        <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-top:6px;opacity:.9;">Sitio de Reubicación Top</div>
-                    </div>
+                </section>
+                <!-- Indicadores principales -->
+                <div class="fes-kpi-grid">
+                    <article class="fes-kpi fes-kpi--green">
+                        <div class="fes-kpi__topline"><span class="fes-kpi__label">Reportes de reubicación</span><span class="fes-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M20 12a8 8 0 1 1-3.2-6.4L20 8"/><path d="M20 3v5h-5"/></svg></span></div>
+                        <div class="fes-kpi__value fes-kpi__value--number" id="fes-res-total">–</div>
+                        <div class="fes-kpi__note" id="fes-res-total-note">Registros internos AIFA</div>
+                    </article>
+                    <article class="fes-kpi fes-kpi--teal">
+                        <div class="fes-kpi__topline"><span class="fes-kpi__label">Especie más rescatada</span><span class="fes-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 12.5c2.3-2.1 4.7-2.1 7 0 2 1.8 3.3 4.5 2.1 6.4-1.1 1.8-3.7 1.2-5.6.2-1.9 1-4.5 1.6-5.6-.2-1.2-1.9.1-4.6 2.1-6.4Z"/><ellipse cx="5.4" cy="9" rx="2" ry="2.7" transform="rotate(-28 5.4 9)"/><ellipse cx="18.6" cy="9" rx="2" ry="2.7" transform="rotate(28 18.6 9)"/></svg></span></div>
+                        <div class="fes-kpi__value" id="fes-res-especie-top" title="">–</div>
+                        <div class="fes-kpi__note" id="fes-res-especie-note">Sin especies registradas</div>
+                    </article>
+                    <article class="fes-kpi fes-kpi--violet">
+                        <div class="fes-kpi__topline"><span class="fes-kpi__label">Clase principal</span><span class="fes-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg></span></div>
+                        <div class="fes-kpi__value" id="fes-res-clase-top" title="">–</div>
+                        <div class="fes-kpi__note" id="fes-res-clase-note">Sin clases registradas</div>
+                    </article>
+                    <article class="fes-kpi fes-kpi--amber">
+                        <div class="fes-kpi__topline"><span class="fes-kpi__label">Destino más frecuente</span><span class="fes-kpi__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span></div>
+                        <div class="fes-kpi__value" id="fes-res-sitio-top" title="">–</div>
+                        <div class="fes-kpi__note" id="fes-res-sitio-note">Sin destinos registrados</div>
+                    </article>
                 </div>
 
                 <!-- Mapa + tabla especies rescatadas -->
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;">
-                    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.05);">
-                        <h3 style="margin:0 0 10px;font-size:14px;font-weight:700;color:#1e293b;">🗺️ Mapa de Fauna Reubicada</h3>
-                        <div id="fes-res-map" style="height:320px;border-radius:8px;border:1px solid #e2e8f0;"></div>
-                    </div>
-                    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.05);">
-                        <h3 style="margin:0 0 12px;font-size:14px;font-weight:700;color:#1e293b;">🐾 Especies Rescatadas y Reubicadas</h3>
-                        <table style="width:100%;border-collapse:collapse;font-size:13px;">
-                            <thead><tr style="background:#f8fafc;">
-                                <th style="text-align:left;padding:8px;border-bottom:2px solid #e2e8f0;color:#475569;">Clase</th>
-                                <th style="text-align:left;padding:8px;border-bottom:2px solid #e2e8f0;color:#475569;">Especie</th>
-                                <th style="text-align:right;padding:8px;border-bottom:2px solid #e2e8f0;color:#475569;">Total</th>
-                            </tr></thead>
-                            <tbody id="fes-res-especie-tbody">
-                                <tr><td colspan="3" style="padding:12px;color:#94a3b8;text-align:center;">Cargando…</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
+                <div class="fes-rescue-grid">
+                    <section class="fes-data-card" aria-labelledby="fes-res-map-title">
+                        <header class="fes-data-card__header">
+                            <div class="fes-data-card__title-wrap"><span class="fes-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 5-3 8 3 5-3v15l-5 3-8-3-5 3V6Z"/><path d="M8 3v15M16 6v15"/></svg></span><div><h3 id="fes-res-map-title">Mapa de fauna reubicada</h3><p>Ubicación reportada para cada atención</p></div></div>
+                            <span id="fes-res-map-summary" class="fes-card-badge">0 con ubicación</span>
+                        </header>
+                        <div class="fes-map-wrap"><div id="fes-res-map" aria-label="Mapa de fauna rescatada y reubicada"></div></div>
+                    </section>
+                    <section class="fes-data-card" aria-labelledby="fes-res-species-title">
+                        <header class="fes-data-card__header">
+                            <div class="fes-data-card__title-wrap"><span class="fes-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 12.5c2.3-2.1 4.7-2.1 7 0 2 1.8 3.3 4.5 2.1 6.4-1.1 1.8-3.7 1.2-5.6.2-1.9 1-4.5 1.6-5.6-.2-1.2-1.9.1-4.6 2.1-6.4Z"/><ellipse cx="5.4" cy="9" rx="2" ry="2.7" transform="rotate(-28 5.4 9)"/><ellipse cx="18.6" cy="9" rx="2" ry="2.7" transform="rotate(28 18.6 9)"/></svg></span><div><h3 id="fes-res-species-title">Especies atendidas</h3><p>Desglose por clase y especie</p></div></div>
+                            <span id="fes-res-species-count" class="fes-card-badge">0 especies</span>
+                        </header>
+                        <div class="fes-table-wrap"><table class="fes-data-table">
+                            <thead><tr><th>Clase</th><th>Especie</th><th>Total</th></tr></thead>
+                            <tbody id="fes-res-especie-tbody" aria-live="polite"><tr class="fes-empty-row"><td colspan="3">Cargando…</td></tr></tbody>
+                        </table></div>
+                    </section>
                 </div>
 
                 <!-- Por institución y sitio reubicación -->
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px;">
-                    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.05);">
-                        <h3 style="margin:0 0 12px;font-size:14px;font-weight:700;color:#1e293b;">🏛️ Por Institución Responsable</h3>
-                        <table style="width:100%;border-collapse:collapse;font-size:13px;">
-                            <thead><tr style="background:#f8fafc;">
-                                <th style="text-align:left;padding:8px;border-bottom:2px solid #e2e8f0;color:#475569;">Institución</th>
-                                <th style="text-align:right;padding:8px;border-bottom:2px solid #e2e8f0;color:#475569;">Total</th>
-                            </tr></thead>
-                            <tbody id="fes-res-institucion-tbody">
-                                <tr><td colspan="2" style="padding:12px;color:#94a3b8;text-align:center;">Cargando…</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.05);">
-                        <h3 style="margin:0 0 12px;font-size:14px;font-weight:700;color:#1e293b;">📍 Sitios de Reubicación</h3>
-                        <table style="width:100%;border-collapse:collapse;font-size:13px;">
-                            <thead><tr style="background:#f8fafc;">
-                                <th style="text-align:left;padding:8px;border-bottom:2px solid #e2e8f0;color:#475569;">Sitio</th>
-                                <th style="text-align:right;padding:8px;border-bottom:2px solid #e2e8f0;color:#475569;">Total</th>
-                            </tr></thead>
-                            <tbody id="fes-res-sitio-tbody">
-                                <tr><td colspan="2" style="padding:12px;color:#94a3b8;text-align:center;">Cargando…</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
+                <div class="fes-rescue-grid fes-rescue-grid--equal">
+                    <section class="fes-data-card" aria-labelledby="fes-res-inst-title">
+                        <header class="fes-data-card__header">
+                            <div class="fes-data-card__title-wrap"><span class="fes-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V9m14 12V9M3 9h18L12 3 3 9ZM9 21v-6h6v6"/></svg></span><div><h3 id="fes-res-inst-title">Institución responsable</h3><p>Participación en las reubicaciones</p></div></div>
+                            <span id="fes-res-inst-count" class="fes-card-badge">0 instituciones</span>
+                        </header>
+                        <div class="fes-table-wrap"><table class="fes-data-table">
+                            <thead><tr><th>Institución</th><th>Total</th><th data-column="distribution">Distribución</th></tr></thead>
+                            <tbody id="fes-res-institucion-tbody" aria-live="polite"><tr class="fes-empty-row"><td colspan="3">Cargando…</td></tr></tbody>
+                        </table></div>
+                    </section>
+                    <section class="fes-data-card" aria-labelledby="fes-res-site-title">
+                        <header class="fes-data-card__header">
+                            <div class="fes-data-card__title-wrap"><span class="fes-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span><div><h3 id="fes-res-site-title">Sitios de reubicación</h3><p>Destinos registrados para liberación</p></div></div>
+                            <span id="fes-res-site-count" class="fes-card-badge">0 sitios</span>
+                        </header>
+                        <div class="fes-table-wrap"><table class="fes-data-table">
+                            <thead><tr><th>Sitio</th><th>Total</th><th data-column="distribution">Distribución</th></tr></thead>
+                            <tbody id="fes-res-sitio-tbody" aria-live="polite"><tr class="fes-empty-row"><td colspan="3">Cargando…</td></tr></tbody>
+                        </table></div>
+                    </section>
                 </div>
 
                 <!-- Tendencia mensual rescates -->
-                <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.05);margin-top:20px;">
-                    <h3 style="margin:0 0 12px;font-size:14px;font-weight:700;color:#1e293b;">📅 Tendencia Mensual de Rescates y Reubicaciones</h3>
-                    <div id="fes-res-mensual-bars" style="display:flex;align-items:flex-end;gap:6px;height:120px;padding:0 4px;"></div>
-                    <div id="fes-res-mensual-labels" style="display:flex;gap:6px;margin-top:4px;font-size:10px;color:#94a3b8;"></div>
-                </div>
+                <section class="fes-data-card fes-trend-card" aria-labelledby="fes-res-trend-title">
+                    <header class="fes-data-card__header">
+                        <div class="fes-data-card__title-wrap"><span class="fes-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-7"/></svg></span><div><h3 id="fes-res-trend-title">Tendencia mensual</h3><p>Rescates y reubicaciones registrados por mes</p></div></div>
+                        <span id="fes-res-trend-note" class="fes-card-badge">Año en curso</span>
+                    </header>
+                    <div class="fes-trend-body"><div class="fes-chart-frame"><div id="fes-res-mensual-bars"></div><div id="fes-res-mensual-labels"></div></div></div>
+                </section>
                 </div> <!-- /fes-sub-res-resumen -->
 
-                <!-- ══ PANEL: MAPA RESCATES ══ -->
-                <div id="fes-sub-mapa-res" style="display:none;">
-                    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.05);">
-                        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;margin-bottom:12px;">
-                            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;">
-                                <div>
-                                    <label style="display:block;font-size:11px;color:#64748b;margin-bottom:3px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;">Año</label>
-                                    <select id="fes-res-map-year" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;background:#fff;"></select>
-                                </div>
-                                <div>
-                                    <label style="display:block;font-size:11px;color:#64748b;margin-bottom:3px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;">Mes</label>
-                                    <select id="fes-res-map-month" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;background:#fff;"></select>
-                                </div>
-                                <div>
-                                    <label style="display:block;font-size:11px;color:#64748b;margin-bottom:3px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;">Clase</label>
-                                    <select id="fes-res-map-clase" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;background:#fff;"><option value="">Todas las clases</option></select>
-                                </div>
-                                <div>
-                                    <label style="display:block;font-size:11px;color:#64748b;margin-bottom:3px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;">Especie</label>
-                                    <select id="fes-res-map-especie" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;background:#fff;"><option value="">Todas las especies</option></select>
-                                </div>
-                            </div>
+                <!-- PANEL: MAPA RESCATES -->
+                <div id="fes-sub-mapa-res" class="fes-map-panel" style="display:none;" role="tabpanel" aria-labelledby="fes-subtab-mapa-res">
+                    <section class="fes-map-card" aria-label="Mapa detallado de rescates">
+                        <div class="fes-map-filters"><div class="fes-map-filter-grid">
+                            <div class="fes-map-filter"><label for="fes-res-map-year">Año</label><select id="fes-res-map-year"></select></div>
+                            <div class="fes-map-filter"><label for="fes-res-map-month">Mes</label><select id="fes-res-map-month"></select></div>
+                            <div class="fes-map-filter"><label for="fes-res-map-clase">Clase</label><select id="fes-res-map-clase"><option value="">Todas las clases</option></select></div>
+                            <div class="fes-map-filter"><label for="fes-res-map-especie">Especie</label><select id="fes-res-map-especie"><option value="">Todas las especies</option></select></div>
+                        </div></div>
+                        <div class="fes-map-status">
+                            <span id="fes-res-map-count" class="fes-map-status__count" aria-live="polite">0 rescates en mapa</span>
+                            <span class="fes-map-status__spacer"></span>
+                            <div id="fes-res-map-legend" class="fes-map-legend" aria-label="Leyenda del mapa"></div>
                         </div>
-                        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px;font-size:12px;color:#475569;">
-                            <span id="fes-res-map-count" style="font-weight:700;color:#0f172a;">0 rescates en mapa</span>
-                            <span style="flex:1;"></span>
-                            <div id="fes-res-map-legend" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
-                        </div>
-                        <div id="fes-res-map-big" style="height:560px;border:1px solid #cbd5e1;border-radius:8px;background:#e2e8f0;"></div>
-                    </div>
+                        <div id="fes-res-map-big"></div>
+                    </section>
                 </div>
 
             </div>

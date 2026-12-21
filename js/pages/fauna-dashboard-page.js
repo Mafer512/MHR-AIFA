@@ -330,18 +330,19 @@ window.MHRFaunaDashboardPage = (function () {
                 var tb = document.getElementById(tbodyId);
                 if (!tb) return;
                 if (!rows || rows.length === 0) {
-                    tb.innerHTML = '<tr><td colspan="3" style="padding:12px;color:#94a3b8;text-align:center;">' + (emptyMsg || 'Sin datos') + '</td></tr>';
+                    tb.innerHTML = '<tr class="fes-empty-row"><td colspan="3">' + _faunaEsc(emptyMsg || 'Sin datos') + '</td></tr>';
                     return;
                 }
                 var total = rows.reduce(function(s,r){ return s + r[1]; }, 0);
                 tb.innerHTML = rows.map(function(r){
                     var pct = total ? Math.round(r[1] / total * 100) : 0;
+                    var label = _faunaEsc(r[0]);
                     return '<tr>' +
-                        '<td style="padding:8px 10px;border-bottom:1px solid #f1f5f9;">' + r[0] + '</td>' +
-                        '<td style="padding:8px 10px;border-bottom:1px solid #f1f5f9;text-align:right;font-weight:700;min-width:36px;">' + r[1] + '</td>' +
-                        '<td style="padding:8px 10px;border-bottom:1px solid #f1f5f9;min-width:120px;">' +
-                            '<div style="background:#e2e8f0;border-radius:99px;height:8px;overflow:hidden;">' +
-                                '<div style="background:#2563eb;width:' + pct + '%;height:100%;border-radius:99px;"></div>' +
+                        '<td class="fes-table-cell"><span class="fes-table-label" title="' + label + '">' + label + '</span></td>' +
+                        '<td class="fes-table-count"><span class="fes-count-badge">' + r[1] + '</span></td>' +
+                        '<td class="fes-table-bar-cell">' +
+                            '<div class="fes-distribution-track" role="img" aria-label="' + pct + '% del total">' +
+                                '<div class="fes-distribution-bar" style="--fes-progress:' + pct + '%"></div>' +
                             '</div>' +
                         '</td>' +
                     '</tr>';
@@ -352,14 +353,16 @@ window.MHRFaunaDashboardPage = (function () {
                 var tb = document.getElementById(tbodyId);
                 if (!tb) return;
                 if (!rows || rows.length === 0) {
-                    tb.innerHTML = '<tr><td colspan="3" style="padding:12px;color:#94a3b8;text-align:center;">' + (emptyMsg || 'Sin datos') + '</td></tr>';
+                    tb.innerHTML = '<tr class="fes-empty-row"><td colspan="3">' + _faunaEsc(emptyMsg || 'Sin datos') + '</td></tr>';
                     return;
                 }
                 tb.innerHTML = rows.map(function(r){
+                    var group = _faunaEsc(r[0]);
+                    var label = _faunaEsc(r[1]);
                     return '<tr>' +
-                        '<td style="padding:8px 10px;border-bottom:1px solid #f1f5f9;">' + r[0] + '</td>' +
-                        '<td style="padding:8px 10px;border-bottom:1px solid #f1f5f9;">' + r[1] + '</td>' +
-                        '<td style="padding:8px 10px;border-bottom:1px solid #f1f5f9;text-align:right;font-weight:700;">' + r[2] + '</td>' +
+                        '<td class="fes-table-cell"><span class="fes-table-label" title="' + group + '">' + group + '</span></td>' +
+                        '<td class="fes-table-cell"><span class="fes-table-label" title="' + label + '">' + label + '</span></td>' +
+                        '<td class="fes-table-count"><span class="fes-count-badge">' + r[2] + '</span></td>' +
                     '</tr>';
                 }).join('');
             }
@@ -372,14 +375,15 @@ window.MHRFaunaDashboardPage = (function () {
                 var max = Math.max.apply(null, values.concat([1]));
                 el.innerHTML = values.map(function(v, i){
                     var h = Math.round(v / max * 100);
-                    return '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0;">' +
-                        '<span style="font-size:10px;font-weight:700;color:#475569;margin-bottom:2px;">' + (v || '') + '</span>' +
-                        '<div style="width:80%;border-radius:4px 4px 0 0;background:' + color + ';height:' + h + '%;min-height:' + (v ? 4 : 0) + 'px;"></div>' +
+                    var label = labels && labels[i] ? labels[i] : '';
+                    return '<div class="fes-chart-column" title="' + _faunaEsc(label) + ': ' + v + '">' +
+                        '<span class="fes-chart-value">' + (v || '') + '</span>' +
+                        '<div class="fes-chart-bar" style="background:' + color + ';--fes-height:' + h + '%;--fes-min-height:' + (v ? 4 : 0) + 'px;"></div>' +
                     '</div>';
                 }).join('');
                 if (lblEl) {
                     lblEl.innerHTML = labels.map(function(l){
-                        return '<span style="flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + l + '</span>';
+                        return '<span class="fes-chart-label">' + _faunaEsc(l) + '</span>';
                     }).join('');
                 }
             }
@@ -549,13 +553,21 @@ window.MHRFaunaDashboardPage = (function () {
                 var resPanel = document.getElementById('fes-panel-rescates');
                 var aifaNav = document.getElementById('fes-aifa-impact-nav');
 
+                function setScopeCopy(html) {
+                    if (!desc) return;
+                    var copy = desc.querySelector('.fes-context-banner__copy');
+                    if (copy) copy.innerHTML = html;
+                    else desc.innerHTML = html;
+                }
+
                 if (_fesStatisticsScope === 'aifa') {
                     if (heading) heading.textContent = 'Estadística AIFA';
                     if (desc) {
+                        desc.dataset.scope = 'aifa';
                         desc.style.background = '#eff6ff';
                         desc.style.borderColor = '#bfdbfe';
                         desc.style.color = '#1e40af';
-                        desc.innerHTML = 'Indicadores construidos exclusivamente con los registros internos AIFA de <strong>Impacto o Posible Impacto</strong> y <strong>Fauna Rescatada y Reubicada</strong>.';
+                        setScopeCopy('Indicadores construidos exclusivamente con los registros internos AIFA de <strong>Impacto o Posible Impacto</strong> y <strong>Fauna Rescatada y Reubicada</strong>.');
                     }
                     if (aifaTabs) aifaTabs.style.display = 'flex';
                     if (afacTabs) afacTabs.style.display = 'none';
@@ -567,10 +579,11 @@ window.MHRFaunaDashboardPage = (function () {
 
                 if (heading) heading.textContent = 'Estadística AFAC';
                 if (desc) {
+                    desc.dataset.scope = 'afac';
                     desc.style.background = '#f0fdfa';
                     desc.style.borderColor = '#99f6e4';
                     desc.style.color = '#115e59';
-                    desc.innerHTML = 'Indicadores construidos exclusivamente con las formas oficiales AFAC: <strong>Notificación de Impacto con Fauna</strong> y <strong>Notificación de Avistamiento de Fauna</strong>.';
+                    setScopeCopy('Indicadores construidos exclusivamente con las formas oficiales AFAC: <strong>Notificación de Impacto con Fauna</strong> y <strong>Notificación de Avistamiento de Fauna</strong>.');
                 }
                 if (aifaTabs) aifaTabs.style.display = 'none';
                 if (afacTabs) afacTabs.style.display = 'flex';
@@ -606,11 +619,15 @@ window.MHRFaunaDashboardPage = (function () {
                     if (!btn) return;
                     btn.style.borderBottomColor = color;
                     btn.style.color = color;
+                    btn.classList.add('is-active');
+                    btn.setAttribute('aria-selected', 'true');
                 }
                 function setInactive(btn) {
                     if (!btn) return;
                     btn.style.borderBottomColor = 'transparent';
                     btn.style.color = '#64748b';
+                    btn.classList.remove('is-active');
+                    btn.setAttribute('aria-selected', 'false');
                 }
 
                 // ── Impactos sub-tabs ────────────────────────────────────────
@@ -637,8 +654,16 @@ window.MHRFaunaDashboardPage = (function () {
                     if (panResRes)  panResRes.style.display  = sub === 'res-resumen' ? '' : 'none';
                     if (panMapaRes) panMapaRes.style.display = sub === 'mapa-res'   ? '' : 'none';
                     setInactive(tResRes); setInactive(tMapaRes);
-                    if (sub === 'res-resumen') setActive(tResRes,  '#16a34a');
-                    else                       setActive(tMapaRes, '#0d9488');
+                    if (sub === 'res-resumen') {
+                        setActive(tResRes, '#16a34a');
+                        if (!_fesResMap && window._fesLastResData) {
+                            setTimeout(function() { _fesResMap = fesInitMiniMap('fes-res-map', window._fesLastResData, '#16a34a'); }, 100);
+                        } else if (_fesResMap) {
+                            setTimeout(function() { try { _fesResMap.invalidateSize(); } catch (e) { } }, 50);
+                        }
+                    } else {
+                        setActive(tMapaRes, '#0d9488');
+                    }
                     if (sub === 'mapa-res') {
                         _populateFaunaMapFilters('fes-res-map').then(function () {
                             _wireFesResMapFilters();
@@ -1055,13 +1080,19 @@ window.MHRFaunaDashboardPage = (function () {
                 if (tImp) {
                     tImp.style.borderBottomColor = isImp ? '#2563eb' : 'transparent';
                     tImp.style.color = isImp ? '#2563eb' : '#64748b';
+                    tImp.classList.toggle('is-active', isImp);
+                    tImp.setAttribute('aria-selected', isImp ? 'true' : 'false');
                 }
                 if (tRes) {
                     tRes.style.borderBottomColor = isImp ? 'transparent' : '#16a34a';
                     tRes.style.color = isImp ? '#64748b' : '#16a34a';
+                    tRes.classList.toggle('is-active', !isImp);
+                    tRes.setAttribute('aria-selected', isImp ? 'false' : 'true');
                 }
                 if (!isImp && !_fesResMap && window._fesLastResData) {
                     setTimeout(function(){ _fesResMap = fesInitMiniMap('fes-res-map', window._fesLastResData, '#16a34a'); }, 100);
+                } else if (!isImp && _fesResMap) {
+                    setTimeout(function(){ try { _fesResMap.invalidateSize(); } catch (e) { } }, 50);
                 }
                 if (isImp && _fesStatisticsScope === 'aifa' && typeof window.fesSwitchSubTab === 'function') {
                     window.fesSwitchSubTab('aerolineas');
@@ -1578,27 +1609,56 @@ window.MHRFaunaDashboardPage = (function () {
                     // ── RESCATES KPIs ─────────────────────────────────────────
                     var resEspecies  = {};
                     resData.forEach(function(r){
-                        var k = (r.clase||'N/A') + '||' + (r.especie||'N/A');
-                        resEspecies[k] = resEspecies[k] || { clase: r.clase||'N/A', especie: r.especie||'N/A', total: 0 };
+                        var clase = String(r.clase || '').trim() || 'Sin identificar';
+                        var especie = String(r.especie || '').trim() || 'Sin identificar';
+                        var k = clase + '||' + especie;
+                        resEspecies[k] = resEspecies[k] || { clase: clase, especie: especie, total: 0 };
                         resEspecies[k].total++;
                     });
                     var resEspArr = Object.values(resEspecies).sort(function(a,b){ return b.total-a.total; });
-                    var resSitios    = fesCountBy(resData, 'sitio_reubicacion');
-                    var resInst      = fesCountBy(resData, 'institucion_responsable');
-                    var resClases    = fesCountBy(resData, 'clase');
+                    function hasUsefulLabel(pair) {
+                        var value = String(pair && pair[0] || '').trim().toLowerCase();
+                        return value && value !== '-' && value !== 'n/a' && value !== 'sin dato' && value !== 'no aplica';
+                    }
+                    var resSitios = fesCountBy(resData, 'sitio_reubicacion').filter(hasUsefulLabel);
+                    var resInst = fesCountBy(resData, 'institucion_responsable').filter(hasUsefulLabel);
+                    var resClases = fesCountBy(resData, 'clase').filter(hasUsefulLabel);
+                    var resGeolocalizados = resData.filter(function(r) {
+                        return isFinite(parseFloat(r.ubicacion_lat)) && isFinite(parseFloat(r.ubicacion_lng));
+                    }).length;
+                    var resYears = resData.map(function(r) {
+                        var d = r.created_at ? new Date(r.created_at) : null;
+                        return d && !isNaN(d.getTime()) ? d.getFullYear() : null;
+                    }).filter(Boolean).sort();
 
                     var setText = function(id, v){ var e = document.getElementById(id); if (e) e.textContent = v; };
+                    var setKpiText = function(id, v) {
+                        var e = document.getElementById(id);
+                        if (!e) return;
+                        e.textContent = v;
+                        e.title = v === '–' ? '' : v;
+                    };
                     setText('fes-res-total',      resData.length);
-                    setText('fes-res-especie-top', resEspArr.length ? resEspArr[0].especie : '–');
-                    setText('fes-res-clase-top',   fesTopKey(resClases));
-                    setText('fes-res-sitio-top',   fesTopKey(resSitios));
+                    setKpiText('fes-res-especie-top', resEspArr.length ? resEspArr[0].especie : '–');
+                    setKpiText('fes-res-clase-top', fesTopKey(resClases));
+                    setKpiText('fes-res-sitio-top', fesTopKey(resSitios));
+                    setText('fes-res-total-note', resGeolocalizados + ' con ubicación geográfica');
+                    setText('fes-res-especie-note', resEspArr.length + (resEspArr.length === 1 ? ' especie registrada' : ' especies registradas'));
+                    setText('fes-res-clase-note', resClases.length + (resClases.length === 1 ? ' clase registrada' : ' clases registradas'));
+                    setText('fes-res-sitio-note', resSitios.length + (resSitios.length === 1 ? ' destino registrado' : ' destinos registrados'));
+                    setText('fes-res-map-summary', resGeolocalizados + ' con ubicación');
+                    setText('fes-res-species-count', resEspArr.length + (resEspArr.length === 1 ? ' especie' : ' especies'));
+                    setText('fes-res-inst-count', resInst.length + (resInst.length === 1 ? ' institución' : ' instituciones'));
+                    setText('fes-res-site-count', resSitios.length + (resSitios.length === 1 ? ' sitio' : ' sitios'));
+                    setText('fes-res-trend-note', resYears.length ? (resYears[0] === resYears[resYears.length - 1] ? String(resYears[0]) : resYears[0] + '–' + resYears[resYears.length - 1]) : 'Sin periodo');
+                    setText('fes-res-updated-at', 'Actualizado ' + new Intl.DateTimeFormat('es-MX', { hour: '2-digit', minute: '2-digit' }).format(new Date()));
 
                     fesFill3ColTable('fes-res-especie-tbody',
                         resEspArr.slice(0,15).map(function(r){ return [r.clase, r.especie, r.total]; }),
                         'Sin rescates registrados'
                     );
-                    fesFillTable('fes-res-institucion-tbody', resInst,   'Sin datos');
-                    fesFillTable('fes-res-sitio-tbody',       resSitios, 'Sin datos');
+                    fesFillTable('fes-res-institucion-tbody', resInst,   'Sin institución responsable registrada');
+                    fesFillTable('fes-res-sitio-tbody',       resSitios, 'Sin sitios de reubicación registrados');
 
                     // Barras mensuales rescates
                     var resCountsByMonth = new Array(12).fill(0);
@@ -1607,6 +1667,20 @@ window.MHRFaunaDashboardPage = (function () {
                         if (d) resCountsByMonth[d.getMonth()]++;
                     });
                     fesBarChart('fes-res-mensual-bars', 'fes-res-mensual-labels', resCountsByMonth, MESES, '#16a34a');
+
+                    // El mapa compacto también debe reflejar una actualización
+                    // manual de datos, no sólo la primera apertura de la pestaña.
+                    if (_fesResMap) {
+                        try { _fesResMap.remove(); } catch (e) { }
+                        _fesResMap = null;
+                    }
+                    var rescuePanel = document.getElementById('fes-panel-rescates');
+                    var rescueSummary = document.getElementById('fes-sub-res-resumen');
+                    if (rescuePanel && rescuePanel.style.display !== 'none' && rescueSummary && rescueSummary.style.display !== 'none') {
+                        setTimeout(function() {
+                            _fesResMap = fesInitMiniMap('fes-res-map', resData, '#16a34a');
+                        }, 100);
+                    }
 
                     // Always render aerolíneas (default sub-tab)
                     fesRenderAerolineas(impData);
@@ -2021,6 +2095,20 @@ window.MHRFaunaDashboardPage = (function () {
 
             // Event listener para el botón de actualizar estadísticas de fauna
             document.getElementById('refresh-estadisticas-fauna-btn')?.addEventListener('click', loadFaunaStatistics);
+            var rescueRefreshBtn = document.getElementById('fes-res-refresh-btn');
+            rescueRefreshBtn?.addEventListener('click', async function() {
+                var label = rescueRefreshBtn.querySelector('span');
+                rescueRefreshBtn.disabled = true;
+                rescueRefreshBtn.classList.add('is-loading');
+                if (label) label.textContent = 'Actualizando…';
+                try {
+                    await loadFaunaStatistics();
+                } finally {
+                    rescueRefreshBtn.disabled = false;
+                    rescueRefreshBtn.classList.remove('is-loading');
+                    if (label) label.textContent = 'Actualizar datos';
+                }
+            });
             document.getElementById('refresh-estadisticas-afac-btn')?.addEventListener('click', loadAfacStatistics);
             document.getElementById('refresh-estadisticas-afac-avistamientos-btn')?.addEventListener('click', loadAfacAvistamientoStatistics);
 
