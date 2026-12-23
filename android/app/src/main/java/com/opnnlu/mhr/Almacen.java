@@ -9,11 +9,11 @@ import android.database.sqlite.SQLiteOpenHelper;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Recorridos y puntos que faltan por enviar. Lo enviado se borra del teléfono. */
+/** Recorridos y puntos que faltan por enviar. Lo enviado se borra de la tableta. */
 final class Almacen extends SQLiteOpenHelper {
 
     static final class Recorrido {
-        String id, llave, camioneta;
+        String id;
         long inicio, fin, ultimo;   // ms; fin y ultimo en 0 si aún no hay
         double metros;
     }
@@ -31,31 +31,29 @@ final class Almacen extends SQLiteOpenHelper {
         return unico;
     }
 
-    private Almacen(Context c) { super(c, "recorridos.db", null, 1); }
+    private Almacen(Context c) { super(c, "recorridos.db", null, 2); }
 
     @Override
     public void onCreate(SQLiteDatabase db) {
-        db.execSQL("create table recorridos (id text primary key, llave text not null, camioneta text not null, "
-                + "inicio integer not null, fin integer not null default 0, ultimo integer not null default 0, "
-                + "metros real not null default 0)");
-        db.execSQL("create table puntos (n integer primary key autoincrement, recorrido text not null, dato text not null)");
+        db.execSQL("create table recorridos (id text primary key, inicio integer not null, "
+                + "fin integer not null default 0, ultimo integer not null default 0, metros real not null default 0)");
+        db.execSQL("create table puntos (n integer primary key autoincrement, recorrido text not null, "
+                + "t integer not null, dato text not null)");
         db.execSQL("create index puntos_recorrido on puntos (recorrido, n)");
     }
 
+    /** La versión 1 era la del recorrido que iniciaba el oficial: ya no se usa. */
     @Override
-    public void onUpgrade(SQLiteDatabase db, int de, int a) { }
+    public void onUpgrade(SQLiteDatabase db, int de, int a) {
+        db.execSQL("drop table if exists puntos");
+        db.execSQL("drop table if exists recorridos");
+        onCreate(db);
+    }
 
-    /** Abre un recorrido. Si había otro en curso, termina en su último punto. */
-    synchronized void abrir(String id, String llave, String camioneta, long inicio) {
-        Recorrido otro = activo();
-        if (otro != null && otro.id.equals(id)) return;
-        if (otro != null) cerrar(otro, otro.ultimo);
+    synchronized void abrir(String id, long inicio) {
         ContentValues v = new ContentValues();
         v.put("id", id);
-        v.put("llave", llave);
-        v.put("camioneta", camioneta);
         v.put("inicio", inicio);
-        // Si ya existe (terminó y se está enviando) no se vuelve a abrir
         getWritableDatabase().insertWithOnConflict("recorridos", null, v, SQLiteDatabase.CONFLICT_IGNORE);
     }
 
@@ -69,16 +67,14 @@ final class Almacen extends SQLiteOpenHelper {
     private List<Recorrido> leer(String donde) {
         List<Recorrido> lista = new ArrayList<>();
         try (Cursor c = getReadableDatabase().rawQuery(
-                "select id, llave, camioneta, inicio, fin, ultimo, metros from recorridos where " + donde + " order by inicio", null)) {
+                "select id, inicio, fin, ultimo, metros from recorridos where " + donde + " order by inicio", null)) {
             while (c.moveToNext()) {
                 Recorrido r = new Recorrido();
                 r.id = c.getString(0);
-                r.llave = c.getString(1);
-                r.camioneta = c.getString(2);
-                r.inicio = c.getLong(3);
-                r.fin = c.getLong(4);
-                r.ultimo = c.getLong(5);
-                r.metros = c.getDouble(6);
+                r.inicio = c.getLong(1);
+                r.fin = c.getLong(2);
+                r.ultimo = c.getLong(3);
+                r.metros = c.getDouble(4);
                 lista.add(r);
             }
         }
@@ -89,7 +85,7 @@ final class Almacen extends SQLiteOpenHelper {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
         try {
-            db.execSQL("insert into puntos (recorrido, dato) values (?, ?)", new Object[]{id, punto});
+            db.execSQL("insert into puntos (recorrido, t, dato) values (?, ?, ?)", new Object[]{id, t, punto});
             db.execSQL("update recorridos set ultimo = ?, metros = ? where id = ?", new Object[]{t, metros, id});
             db.setTransactionSuccessful();
         } finally {
@@ -98,17 +94,32 @@ final class Almacen extends SQLiteOpenHelper {
     }
 
     /**
-     * El fin queda siempre después del último punto: así distingue la base lo que
-     * terminó una persona de lo que se cerró solo. Sin puntos no hay qué conservar.
+     * Termina el recorrido. Lo registrado después del fin (ya detenida) sobra; la
+     * base también lo quita si ya se había enviado. Sin puntos no hay qué conservar.
      */
     synchronized void cerrar(Recorrido r, long fin) {
-        if (r.ultimo == 0) quitar(r.id);
-        else getWritableDatabase().execSQL("update recorridos set fin = max(?, ultimo + 1000) where id = ?", new Object[]{fin, r.id});
+        // Lo guardado manda: la copia en memoria puede ser de antes del primer punto
+        boolean conPuntos;
+        try (Cursor c = getReadableDatabase().rawQuery("select ultimo from recorridos where id = ?", new String[]{r.id})) {
+            conPuntos = c.moveToFirst() && c.getLong(0) > 0;
+        }
+        if (!conPuntos) {
+            quitar(r.id);
+            return;
+        }
+        fin = Math.max(fin, r.inicio);
+        getWritableDatabase().execSQL("delete from puntos where recorrido = ? and t > ?", new Object[]{r.id, fin});
+        getWritableDatabase().execSQL("update recorridos set fin = ? where id = ?", new Object[]{fin, r.id});
     }
 
     synchronized void quitar(String id) {
         getWritableDatabase().execSQL("delete from puntos where recorrido = ?", new Object[]{id});
         getWritableDatabase().execSQL("delete from recorridos where id = ?", new Object[]{id});
+    }
+
+    synchronized void vaciar() {
+        getWritableDatabase().execSQL("delete from puntos");
+        getWritableDatabase().execSQL("delete from recorridos");
     }
 
     Lote lote(String id, int cuantos) {

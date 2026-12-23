@@ -5,17 +5,18 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Para volver a registrar sola después de reiniciarse -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-    <!-- Sólo para que un envío pendiente sobreviva a un reinicio -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
-    <!-- Las llaves y los puntos no salen del teléfono en una copia -->
+    <!-- La llave y los puntos no salen de la tableta en una copia -->
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/sin_copia"
@@ -27,7 +28,7 @@
         <meta-data android:name="asset_statements" android:resource="@string/enlace_sitio" />
 
         <activity
-            android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:name=".Inicio"
             android:exported="true"
             android:theme="@style/Transparente">
             <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="@string/inicio" />
@@ -44,7 +45,7 @@
             <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="@string/inicio" />
         </activity>
 
-        <!-- Recibe los enlaces mhr:// de la página (js/services/recorrido-nativo.js) -->
+        <!-- Recibe los enlaces mhr://tableta de la página (js/pages/tableta-page.js) -->
         <activity
             android:name=".PuenteActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
@@ -55,7 +56,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="mhr" android:host="recorrido" />
+                <data android:scheme="mhr" android:host="tableta" />
             </intent-filter>
         </activity>
 
@@ -64,8 +65,19 @@
             android:exported="false"
             android:foregroundServiceType="location" />
         <service
-            android:name=".EnvioPendiente"
+            android:name=".Vigia"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <receiver
+            android:name=".Arranque"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <!-- Encendido rápido de algunas marcas -->
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

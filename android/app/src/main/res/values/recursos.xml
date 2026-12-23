@@ -4,7 +4,6 @@
     <string name="inicio" translatable="false">https://mhr-aifa.opn-nlu.com/?nativa=1</string>
     <string name="enlace_sitio" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://mhr-aifa.opn-nlu.com\"}}]</string>
     <color name="marino">#0F2747</color>
-    <color name="verde">#15803D</color>
     <style name="App" parent="android:Theme.DeviceDefault.Light.NoActionBar" />
     <style name="Transparente" parent="App">
         <item name="android:windowIsTranslucent">true</item>

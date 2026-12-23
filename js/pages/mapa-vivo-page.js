@@ -6,6 +6,8 @@
  * corta, se consulta cada 15 s.
  * Recorridos: lista por fechas y reproducción sobre el mapa. Después de 90 días
  * la base conserva la ruta resumida, que se reproduce igual.
+ * Tabletas: las que registran solas la ruta (app de Android, tableta-page.js),
+ * con su último estado. Se dan de alta desde la propia tableta.
  * ==========================================================================*/
 (function () {
     'use strict';
@@ -17,11 +19,13 @@
     var COLORES = ['#2563eb', '#c2410c', '#7c3aed', '#0f766e', '#be185d', '#a16207', '#0369a1', '#4d7c0f'];
     var GRIS = '#64748b';
     var SIN_SENAL_S = 75;
+    var TABLETA_SIN_SENAL_S = 180;     // envía su estado cada minuto
+    var SESION_MS = 12 * 3600 * 1000;  // igual que mhr_tableta_enviar
     var ANIMACION_MS = 4500;
     var RASTRO_S = 600;
 
-    var mapa, capaPistas, capaCamiones, capaHistoria;
-    var ejes = [], tramos = {}, camionetas = [];
+    var mapa, capaPistas, capaCamiones, capaHistoria, capaTabletas;
+    var ejes = [], tramos = {}, camionetas = [], tabletas = [], nombres = {};
     var vista = 'vivo';
     var viva = {};            // id de recorrido → estado en pantalla
     var elegida = null;
@@ -45,8 +49,9 @@
         var m = Math.max(1, Math.round(s / 60));
         return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
     }
-    function color(camioneta) {
-        var i = camionetas.findIndex(function (c) { return c.nombre === camioneta; });
+    function color(nombre) {
+        var lista = tabletas.map(function (t) { return t.nombre; }).concat(camionetas.map(function (c) { return c.nombre; }));
+        var i = lista.indexOf(nombre);
         return COLORES[(i < 0 ? 7 : i) % COLORES.length];
     }
     // "Camioneta 3" → "3"; "Halcón" → "Hal"
@@ -64,6 +69,7 @@
         }).addTo(mapa);
         capaPistas = window.L.layerGroup().addTo(mapa);
         capaHistoria = window.L.layerGroup().addTo(mapa);
+        capaTabletas = window.L.layerGroup().addTo(mapa);
         capaCamiones = window.L.layerGroup().addTo(mapa);
         mapa.on('dragstart', function () { seguir(false); });
         encuadrar();
@@ -305,7 +311,7 @@
         var idos = todos.filter(function (v) { return v.rec.fin; });
 
         var html = '<h2>En campo</h2>' + (campo.map(tarjetaViva).join('') ||
-            '<p class="mv-vacio">No hay camionetas en recorrido. Aparecerán aquí cuando un oficial toque "Iniciar recorrido".</p>');
+            '<p class="mv-vacio">No hay camionetas en recorrido. Aparecerán aquí en cuanto se mueva una tableta.</p>');
 
         var union = Geo.coberturaVacia(ejes);
         todos.forEach(function (v) {
@@ -333,7 +339,9 @@
                 return '<li><time>' + hora(a.t) + '</time><span>' + esc(a.x) + '</span></li>';
             }).join('') + '</ul>';
         }
-        html += '<button type="button" class="mv-secundario" data-camionetas>Administrar camionetas</button>';
+        html += '<h2>Tabletas</h2>' + (tabletas.map(tarjetaTableta).join('') ||
+            '<p class="mv-vacio">Aún no hay tabletas dadas de alta.</p>');
+        html += '<button type="button" class="mv-secundario" data-tabletas>Administrar tabletas</button>';
 
         var panel = $('#mv-panel');
         if (panel.dataset.html !== html) {
@@ -345,6 +353,110 @@
             if (el) el.focus();
         }
         campo.forEach(aspecto);
+        pintarTabletasMapa(campo);
+    }
+
+    // ── Tabletas ─────────────────────────────────────────────────────────────
+    function enRecorrido(t) {
+        // Un recorrido abierto que dejó de recibir señal no cuenta
+        return Object.keys(viva).some(function (k) {
+            var v = viva[k];
+            return v.rec.tableta_id === t.id && !v.rec.fin && estado(v).clase !== 'mal';
+        });
+    }
+
+    function estadoTableta(t) {
+        if (!t.ultima_senal) return { texto: 'Esperando su primera señal', clase: 'quieta' };
+        var s = (ahora() - Date.parse(t.ultima_senal)) / 1000;
+        if (s > TABLETA_SIN_SENAL_S) return { texto: 'Sin señal', clase: 'mal', hace: s };
+        if (t.gps === 'sin_permiso') return { texto: 'Sin permiso de ubicación', clase: 'mal' };
+        if (t.gps === 'apagado') return { texto: 'Ubicación apagada', clase: 'mal' };
+        if (t.gps === 'sin_senal') return { texto: 'Sin señal GPS', clase: 'quieta' };
+        if (enRecorrido(t)) return { texto: 'En recorrido', clase: 'bien' };
+        return { texto: 'Encendida, sin moverse', clase: 'fin' };
+    }
+
+    function quienTiene(t) {
+        if (!t.usuario_id || !t.usuario_visto || ahora() - Date.parse(t.usuario_visto) > SESION_MS) return '';
+        return nombres[t.usuario_id] || '';
+    }
+
+    function tarjetaTableta(t) {
+        var e = estadoTableta(t), quien = quienTiene(t);
+        var datos = [
+            e.hace ? 'última hace ' + minutos(e.hace) + ', puede estar apagada o sin internet' : '',
+            t.bateria != null ? 'batería ' + t.bateria + '%' + (t.cargando ? ', cargando' : '') : '',
+            quien ? 'sesión de ' + quien : 'sin sesión iniciada'
+        ].filter(Boolean);
+        return '<div class="mv-camioneta mv-tableta">' +
+            '<span class="mv-num" style="background:' + (e.clase === 'mal' ? GRIS : color(t.nombre)) + '">' + esc(corto(t.nombre)) + '</span>' +
+            '<b>' + esc(t.nombre) + '</b><span class="mv-estado ' + e.clase + '">' + e.texto + '</span>' +
+            '<small>' + esc(datos.join(', ')) + '</small></div>';
+    }
+
+    /** Las que no van en recorrido, donde se quedaron. */
+    function pintarTabletasMapa(campo) {
+        if (!capaTabletas) return;
+        capaTabletas.clearLayers();
+        tabletas.forEach(function (t) {
+            if (!t.lat || enRecorrido(t)) return;
+            var e = estadoTableta(t);
+            window.L.circleMarker([t.lat, t.lng], {
+                radius: 7, color: '#fff', weight: 2, fillOpacity: 0.95, fillColor: e.clase === 'mal' ? GRIS : color(t.nombre)
+            }).bindTooltip(t.nombre + ', ' + e.texto.toLowerCase() + (t.ultima_senal ? ' (' + hora(Date.parse(t.ultima_senal)) + ')' : '')).addTo(capaTabletas);
+        });
+    }
+
+    async function cargarTabletas() {
+        tabletas = lanzar(await db().from('tabletas')
+            .select('id, nombre, configurada, usuario_id, usuario_visto, ultima_senal, lat, lng, precision_m, bateria, cargando, gps, version_app')
+            .order('nombre'));
+        var faltan = tabletas.map(function (t) { return t.usuario_id; })
+            .filter(function (u, i, a) { return u && !(u in nombres) && a.indexOf(u) === i; });
+        if (faltan.length) {
+            var r = await db().from('profiles').select('id, full_name').in('id', faltan);
+            (r.data || []).forEach(function (p) { nombres[p.id] = p.full_name || ''; });
+        }
+    }
+
+    function nombreLibre() {
+        for (var n = 1; ; n++) {
+            var nombre = 'Tableta ' + n;
+            if (!tabletas.some(function (t) { return t.nombre === nombre; })) return nombre;
+        }
+    }
+
+    function pintarFlota() {
+        var T = window.MHRTableta, esta = T && T.id();
+        $('#mv-flota').innerHTML = tabletas.map(function (t) {
+            var e = estadoTableta(t);
+            return '<li><input type="text" maxlength="40" value="' + esc(t.nombre) + '" data-tableta="' + esc(t.id) + '" aria-label="Nombre de la tableta">' +
+                '<span class="mv-estado ' + e.clase + '">' + (t.id === esta ? 'Esta tableta' : e.texto) + '</span>' +
+                '<button type="button" class="mv-quitar" data-quitar="' + esc(t.id) + '">Quitar</button></li>';
+        }).join('') || '<li class="mv-vacio">Aún no hay tabletas dadas de alta.</li>';
+
+        var caja = $('#mv-esta'), propia = esta && tabletas.find(function (t) { return t.id === esta; });
+        var pend = T && T.pendiente();
+        if (!T || !T.nativa) {
+            caja.innerHTML = '<p class="mv-nota">Para dar de alta una tableta: instala en ella la app MHR, entra con una cuenta de administrador y abre aquí mismo «Administrar tabletas».</p>';
+        } else if (pend && propia) {
+            caja.innerHTML = '<p class="mv-nota"><b>' + esc(pend.nombre) + '</b> quedó dada de alta. Falta un paso: toca el botón y concede los permisos que pida la tableta.</p>' +
+                '<button type="button" class="mv-principal" data-configurar>Dar permisos</button>';
+        } else if (propia) {
+            caja.innerHTML = '<p class="mv-nota">Esta tableta es <b>' + esc(propia.nombre) + '</b>. Si dejó de registrar, revisa sus permisos.</p>' +
+                '<button type="button" class="mv-secundario" data-revisar>Revisar permisos</button>';
+        } else {
+            caja.innerHTML = '<form id="mv-alta"><label for="mv-nueva">Dar de alta esta tableta</label><div class="mv-fila">' +
+                '<input type="text" id="mv-nueva" maxlength="40" value="' + esc(nombreLibre()) + '" aria-label="Nombre de esta tableta">' +
+                '<button type="submit" class="mv-principal">Dar de alta</button></div>' +
+                '<p class="mv-nota">Si ya existe una con ese nombre, esta la reemplaza.</p></form>';
+        }
+    }
+
+    async function refrescarFlota() {
+        try { await cargarTabletas(); } catch (e) { avisarFalla(e); }
+        pintarFlota();
+        pintarVivo();
     }
 
     function conexion(texto, clase) {
@@ -360,8 +472,8 @@
     async function repasar() {
         ultimoRepaso = Date.now();
         var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
-        var lista = lanzar(await db().from('recorridos').select('*')
-            .or('fin.is.null,inicio.gte.' + hoy.toISOString()).order('inicio'));
+        var lista = lanzar((await Promise.all([db().from('recorridos').select('*')
+            .or('fin.is.null,inicio.gte.' + hoy.toISOString()).order('inicio'), cargarTabletas()]))[0]);
         var vigentes = lista.map(function (r) { return r.id; });
         Object.keys(viva).forEach(function (id) {
             if (vigentes.indexOf(id) === -1) { quitarMarca(viva[id]); delete viva[id]; }
@@ -605,25 +717,17 @@
         $('#mv-buscador').hidden = false;
     }
 
-    // ── Camionetas ───────────────────────────────────────────────────────────
+    // ── Camionetas: sólo dan color a los recorridos de antes de las tabletas ──
     async function cargarCamionetas() {
         camionetas = lanzar(await db().from('camionetas').select('id, nombre, activa').order('id'));
     }
 
-    function pintarCamionetas() {
-        $('#mv-flota').innerHTML = camionetas.map(function (c) {
-            return '<li><input type="text" maxlength="40" value="' + esc(c.nombre) + '" data-camioneta="' + c.id + '" aria-label="Nombre de la camioneta">' +
-                '<label><input type="checkbox" data-activa="' + c.id + '"' + (c.activa ? ' checked' : '') + '> En servicio</label></li>';
-        }).join('');
-    }
-
-    async function cambiarCamioneta(operacion) {
+    async function cambiarTableta(operacion) {
         var res = await operacion;
         if (res.error) {
-            window.mhr.toast(res.error.code === '23505' ? 'Ya existe una camioneta con ese nombre.' : 'No se pudo guardar: ' + res.error.message, 'warning');
+            window.mhr.toast(res.error.code === '23505' ? 'Ya existe una tableta con ese nombre.' : 'No se pudo guardar: ' + res.error.message, 'warning');
         }
-        await cargarCamionetas();
-        pintarCamionetas();
+        await refrescarFlota();
         return !res.error;
     }
 
@@ -639,11 +743,13 @@
         cerrarDetalle();
         if (nueva === 'vivo') {
             mapa.addLayer(capaCamiones);
+            mapa.addLayer(capaTabletas);
             conectar();
             repasar().catch(avisarFalla);
             encuadrar();
         } else {
             mapa.removeLayer(capaCamiones);
+            mapa.removeLayer(capaTabletas);
             desconectar();
         }
     }
@@ -680,7 +786,10 @@
         else if (d.ver) abrirRecorrido(d.ver);
         else if (d.ir) { pausar(); mover(+d.ir); }
         else if ('volver' in d) { cerrarDetalle(); buscar(); }
-        else if ('camionetas' in d) { pintarCamionetas(); $('#mv-dialogo').showModal(); }
+        else if ('tabletas' in d) { pintarFlota(); $('#mv-dialogo').showModal(); refrescarFlota(); }
+        else if ('configurar' in d) { if (window.MHRTableta.configurar()) $('#mv-dialogo').close(); }
+        else if ('revisar' in d) window.MHRTableta.revisar();
+        else if (d.quitar) quitarTableta(d.quitar);
         else if (b.id === 'mv-play') reproducir();
         else if (b.id === 'mv-encuadrar') { seguir(false); encuadrar(); }
         else if (b.id === 'mv-completa') {
@@ -690,19 +799,32 @@
     });
     seccion.addEventListener('input', function (e) { if (e.target.id === 'mv-tiempo') { pausar(); mover(+e.target.value); } });
     seccion.addEventListener('change', function (e) {
-        var t = e.target, tabla = function () { return db().from('camionetas'); };
+        var t = e.target;
         if (t.id === 'mv-desde' || t.id === 'mv-hasta') buscar();
         else if (t.id === 'mv-oficial') pintarLista();
-        else if (t.dataset.camioneta && !t.value.trim()) pintarCamionetas();
-        else if (t.dataset.camioneta) cambiarCamioneta(tabla().update({ nombre: t.value.trim() }).eq('id', t.dataset.camioneta));
-        else if (t.dataset.activa) cambiarCamioneta(tabla().update({ activa: t.checked }).eq('id', t.dataset.activa));
+        else if (t.dataset.tableta && !t.value.trim()) pintarFlota();
+        else if (t.dataset.tableta) cambiarTableta(db().from('tabletas').update({ nombre: t.value.trim() }).eq('id', t.dataset.tableta));
     });
-    $('#mv-alta').addEventListener('submit', function (e) {
+    seccion.addEventListener('submit', async function (e) {
+        if (e.target.id !== 'mv-alta') return;
         e.preventDefault();
-        var campo = $('#mv-nueva'), nombre = campo.value.trim();
+        var nombre = $('#mv-nueva').value.trim(), boton = e.target.querySelector('button');
         if (!nombre) return;
-        cambiarCamioneta(db().from('camionetas').insert({ nombre: nombre })).then(function (ok) { if (ok) campo.value = ''; });
+        boton.disabled = true;
+        try {
+            await window.MHRTableta.registrar(nombre);
+        } catch (err) {
+            window.mhr.toast('No se pudo dar de alta: ' + (err.message || err), 'warning');
+        }
+        boton.disabled = false;
+        refrescarFlota();
     });
+
+    async function quitarTableta(id) {
+        var t = tabletas.find(function (x) { return x.id === id; });
+        if (!t || !confirm('¿Quitar «' + t.nombre + '»? Dejará de registrar su ubicación. Sus recorridos guardados se conservan.')) return;
+        if (await cambiarTableta(db().from('tabletas').delete().eq('id', id))) window.MHRTableta.olvidar(id);
+    }
     $('#mv-cerrar').addEventListener('click', function () { $('#mv-dialogo').close(); });
 
     // La conexión en vivo sólo existe mientras alguien mira el mapa

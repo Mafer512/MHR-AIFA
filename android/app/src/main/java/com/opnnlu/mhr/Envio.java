@@ -3,7 +3,6 @@ package com.opnnlu.mhr;
 import android.content.Context;
 import android.util.Log;
 
-import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -13,60 +12,55 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
-/** Manda a la base lo guardado en el teléfono. Repetir un envío no duplica nada. */
+/**
+ * Manda a la base el estado de la tableta y lo que guardó. Repetir un envío no
+ * duplica nada, así que sin señal simplemente se reintenta.
+ */
 final class Envio {
-    enum Resultado { LISTO, SIN_ENVIAR, SIN_REGISTRAR, TERMINADO_FUERA }
+    enum Resultado { LISTO, SIN_ENVIAR, BAJA }
 
     private static final int LOTE = 500;
-    private static final long CADUCA_MS = 30L * 24 * 3600 * 1000;   // la base ya no lo acepta
 
     private Envio() { }
 
-    /** TERMINADO_FUERA: el recorrido en curso se finalizó desde otro lado. */
-    static synchronized Resultado enviar(Context contexto) {
+    /** BAJA: un administrador quitó la tableta. */
+    static synchronized Resultado enviar(Context contexto, Tableta tableta, String estado) {
         Almacen almacen = Almacen.de(contexto);
-        Resultado total = Resultado.LISTO;
-        for (Almacen.Recorrido r : almacen.todos()) {
-            try {
-                Resultado uno = enviar(almacen, r);
-                if (uno != Resultado.LISTO) total = uno;
-            } catch (IOException | JSONException e) {
-                Log.w("MHR", "Se reintentará el envío: " + e);
-                return Resultado.SIN_ENVIAR;
-            }
-        }
-        return total;
-    }
-
-    private static Resultado enviar(Almacen almacen, Almacen.Recorrido r) throws IOException, JSONException {
-        boolean fuera = false;
-        while (true) {
-            Almacen.Lote lote = almacen.lote(r.id, LOTE);
-            boolean cierra = r.fin > 0 && lote.completo;
-            if (lote.puntos.isEmpty() && !cierra) return fuera ? Resultado.TERMINADO_FUERA : Resultado.LISTO;
-
-            String cuerpo = "{\"p_id\":" + JSONObject.quote(r.id) + ",\"p_llave\":" + JSONObject.quote(r.llave)
-                    + ",\"p_puntos\":[" + String.join(",", lote.puntos) + "]"
-                    + ",\"p_fin\":" + (cierra ? "\"" + Instant.ofEpochMilli(r.fin) + "\"" : "null") + "}";
-            Respuesta resp = pedir(cuerpo);
-            if (resp.estado / 100 != 2) {
-                String codigo = resp.texto.startsWith("{") ? new JSONObject(resp.texto).optString("code") : "";
-                if (System.currentTimeMillis() - r.inicio > CADUCA_MS || (codigo.equals("22023") && r.fin > 0)) {
-                    almacen.quitar(r.id);
-                    return Resultado.LISTO;
+        try {
+            // Al menos una vez, aunque no haya puntos: así se sabe que sigue encendida
+            for (int vuelta = 0; vuelta < 20; vuelta++) {
+                List<String> partes = new ArrayList<>();
+                List<Runnable> alConfirmar = new ArrayList<>();
+                int cupo = LOTE;
+                for (Almacen.Recorrido r : almacen.todos()) {
+                    if (cupo == 0) break;
+                    Almacen.Lote lote = almacen.lote(r.id, cupo);
+                    boolean cierra = r.fin > 0 && lote.completo;
+                    if (lote.puntos.isEmpty() && !cierra) continue;
+                    cupo -= lote.puntos.size();
+                    partes.add("{\"id\":" + JSONObject.quote(r.id) + ",\"inicio\":" + r.inicio
+                            + ",\"fin\":" + (cierra ? String.valueOf(r.fin) : "null")
+                            + ",\"puntos\":[" + String.join(",", lote.puntos) + "]}");
+                    alConfirmar.add(cierra ? () -> almacen.quitar(r.id) : () -> almacen.enviado(r.id, lote.hasta));
                 }
-                // La página aún no registra la llave: se inició sin internet
-                if (codigo.equals("PT404")) return Resultado.SIN_REGISTRAR;
-                throw new IOException("HTTP " + resp.estado + " " + codigo);
+                if (partes.isEmpty() && vuelta > 0) return Resultado.LISTO;
+
+                String cuerpo = "{\"p_tableta\":" + JSONObject.quote(tableta.id) + ",\"p_llave\":" + JSONObject.quote(tableta.llave)
+                        + ",\"p_estado\":" + estado + ",\"p_recorridos\":[" + String.join(",", partes) + "]}";
+                Respuesta resp = pedir(cuerpo);
+                Log.i("MHR", "Envío: " + partes.size() + " recorridos, " + (LOTE - cupo) + " puntos, respuesta " + resp.estado);
+                if (resp.estado == 410) return Resultado.BAJA;
+                if (resp.estado / 100 != 2) throw new IOException("HTTP " + resp.estado + " " + resp.texto);
+                for (Runnable r : alConfirmar) r.run();
+                if (partes.isEmpty()) return Resultado.LISTO;
             }
-            fuera |= r.fin == 0 && resp.texto.trim().equals("true");
-            almacen.enviado(r.id, lote.hasta);
-            if (cierra) {
-                almacen.quitar(r.id);
-                return Resultado.LISTO;
-            }
+            return Resultado.LISTO;
+        } catch (IOException e) {
+            Log.w("MHR", "Se reintentará el envío: " + e);
+            return Resultado.SIN_ENVIAR;
         }
     }
 
@@ -76,7 +70,7 @@ final class Envio {
     }
 
     private static Respuesta pedir(String cuerpo) throws IOException {
-        HttpURLConnection c = (HttpURLConnection) new URL(BuildConfig.BASE + "/rest/v1/rpc/mhr_recorrido_nativo").openConnection();
+        HttpURLConnection c = (HttpURLConnection) new URL(BuildConfig.BASE + "/rest/v1/rpc/mhr_tableta_enviar").openConnection();
         try {
             c.setConnectTimeout(10000);
             c.setReadTimeout(20000);

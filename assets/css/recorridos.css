@@ -1,50 +1,11 @@
-/* Recorridos: barra del oficial y mapa en vivo del administrador. */
+/* Recorridos: mapa en vivo y tabletas, sólo para administradores. */
 
-[id^="recorrido-"][hidden],
 .recorrido-dialogo [hidden],
-.recorrido-barra [hidden],
 #mapa-vivo-section [hidden] { display: none; }
 
-/* ── Barra del oficial ──────────────────────────────────────────────── */
-.recorrido-barra {
-    margin: 16px 0;
-    padding: 14px 18px;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    color: var(--navy);
-}
-.recorrido-barra.activa { background: #ecfdf3; border-color: #86d9a8; }
-.rec-inactiva,
-.rec-activa { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
-.rec-inactiva p,
-.recorrido-dialogo p { margin: 0; font-size: 14px; line-height: 1.5; color: #475569; text-wrap: pretty; }
-.rec-inactiva p { flex: 1 1 260px; }
-.rec-inactiva strong,
-.rec-activa strong { font-size: 15px; color: var(--navy); }
-.rec-inactiva strong { display: block; }
-.rec-inactiva select { flex: 0 1 220px; }
-.rec-activa strong { display: flex; align-items: center; gap: 9px; }
-.rec-activa strong::before {
-    content: '';
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
-    background: #16a34a;
-    animation: rec-late 1.6s ease-in-out infinite;
-}
-@keyframes rec-late { 50% { opacity: .3; } }
-.rec-cifras { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; font-variant-numeric: tabular-nums; }
-.rec-gps { font-weight: 600; }
-.rec-gps.bien { color: #15803d; }
-.rec-gps.regular { color: #a16207; }
-.rec-gps.mal { color: #b91c1c; }
-.rec-envio { color: #a16207; }
-.rec-finalizar { margin-left: auto; }
-
-.rec-boton,
 .mv-principal,
-.mv-secundario {
+.mv-secundario,
+.mv-quitar {
     min-height: 44px;
     padding: 0 18px;
     border: 1px solid transparent;
@@ -54,13 +15,6 @@
     font-weight: 600;
     cursor: pointer;
 }
-.rec-iniciar { background: #15803d; color: #fff; }
-.rec-iniciar:hover { background: #166534; }
-.rec-finalizar { background: #fff; border-color: #dc2626; color: #b91c1c; }
-.rec-finalizar:hover { background: #fef2f2; }
-.rec-despues { background: #fff; border-color: var(--border); color: var(--navy); }
-.rec-despues-instalar { background: #e8effc; color: var(--blue); }
-.rec-boton:focus-visible,
 #mapa-vivo-section button:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
 
 .recorrido-dialogo {
@@ -77,24 +31,11 @@
 .recorrido-dialogo::backdrop { background: rgba(8, 14, 29, .55); }
 .recorrido-dialogo h2 { margin: 0 0 8px; font-size: 21px; }
 .recorrido-dialogo label { margin: 18px 0 6px; font-weight: 600; }
-.rec-acciones { display: flex; flex-direction: column; gap: 10px; margin: 18px 0 16px; }
-.rec-acciones .rec-iniciar { min-height: 56px; font-size: 17px; }
-.rec-acciones .rec-finalizar { margin-left: 0; }
-.recorrido-dialogo .rec-nota { font-size: 13px; }
-.recorrido-barra a,
+.recorrido-dialogo p { margin: 0; font-size: 14px; line-height: 1.5; color: #475569; text-wrap: pretty; }
 .recorrido-dialogo a,
 .login-footer-note a { color: var(--blue); }
 .login-footer-note a { font-size: 13px; }
 .enlace-aviso[hidden] { display: none; }
-.rec-aviso { margin-top: 18px; padding: 14px 16px; background: #f3f6fb; border-radius: 10px; }
-.rec-aviso h3 { margin: 0 0 4px; font-size: 15px; }
-.recorrido-dialogo .rec-aviso label { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 6px 0 -8px; cursor: pointer; }
-.rec-aviso input { width: 22px; height: 22px; margin: 0; flex: none; }
-.rec-aviso:not([hidden]) ~ .rec-nota,
-body:not(.mhr-nativa) .rec-solo-app,
-.mhr-nativa .rec-solo-web { display: none; }
-.rec-reactivar { background: #15803d; color: #fff; margin-left: auto; }
-.rec-reactivar:not([hidden]) + .rec-finalizar { margin-left: 0; }
 
 /* ── Mapa en vivo ───────────────────────────────────────────────────── */
 #mapa-vivo-section { padding-top: 16px; }
@@ -166,6 +107,8 @@ body:not(.mhr-nativa) .rec-solo-app,
     cursor: pointer;
 }
 .mv-camioneta:hover { background: #f6f9fd; }
+.mv-tableta { box-sizing: border-box; cursor: default; }
+.mv-tableta:hover { background: #fff; }
 .mv-camioneta[aria-pressed="true"] { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
 .mv-num {
     grid-row: span 2;
@@ -244,13 +187,23 @@ body:not(.mhr-nativa) .rec-solo-app,
 @keyframes mv-halo { from { opacity: .75; transform: scale(.45); } to { opacity: 0; transform: scale(1); } }
 
 #mv-flota { margin: 14px 0; padding: 0; list-style: none; }
-#mv-flota li { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-#mv-flota label { display: flex; align-items: center; gap: 7px; margin: 0; white-space: nowrap; font-weight: 500; }
-#mv-alta { display: flex; gap: 10px; }
-#mv-alta .mv-principal { flex: none; }
+#mv-flota li { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+#mv-flota li input { flex: 1 1 auto; min-width: 0; }
+#mv-flota li.mv-vacio { display: block; }
+.mv-quitar { flex: none; padding: 0 12px; background: #fff; border-color: #f1b4b4; color: #b91c1c; }
+.mv-quitar:hover { background: #fef2f2; }
+#mv-esta { margin-top: 18px; padding: 14px 16px; background: #f3f6fb; border-radius: 10px; }
+#mv-esta .mv-principal,
+#mv-esta .mv-secundario { width: 100%; margin-top: 12px; }
+#mv-alta label { display: block; margin: 0 0 8px; }
+.mv-fila { display: flex; gap: 10px; }
+.mv-fila input { flex: 1 1 auto; min-width: 0; }
+.mv-fila .mv-principal { flex: none; width: auto !important; margin-top: 0 !important; }
+.mv-nota { font-size: 13.5px; }
+#mv-alta .mv-nota { margin-top: 8px; }
 
 @media (prefers-reduced-motion: reduce) {
-    .mv-halo, .rec-activa strong::before { animation: none; }
+    .mv-halo { animation: none; }
     .mv-halo { opacity: .3; }
 }
 
@@ -264,10 +217,6 @@ body:not(.mhr-nativa) .rec-solo-app,
     .mv-marco { grid-template-columns: 290px minmax(0, 1fr); }
 }
 @media (max-width: 780px) {
-    .rec-inactiva select { flex: 1 1 100%; }
-    .rec-inactiva .rec-boton,
-    .rec-reactivar,
-    .rec-finalizar { flex: 1 1 100%; margin-left: 0; }
     .mv-marco { display: flex; flex-direction: column; height: auto; }
     .mv-marco:fullscreen { overflow: auto; }
     .mv-cabecera { order: 0; gap: 4px 6px; }
