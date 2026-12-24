@@ -7,7 +7,7 @@
     <title>MHR · AIFA</title>
     <meta name="description" content="Sistema institucional de reportes de mantenimiento y seguridad operacional del Aeropuerto Internacional Felipe Ángeles.">
     <!-- PWA: manifest e iconos -->
-    <link rel="manifest" href="./manifest.webmanifest?v=20261224.1">
+    <link rel="manifest" href="./manifest.webmanifest?v=20261225.1">
     <meta name="theme-color" content="#1e3a5f">
     <meta name="color-scheme" content="dark light">
     <meta name="application-name" content="MHR">
@@ -27,7 +27,7 @@
         (function () {
             if (!('serviceWorker' in navigator)) return;
 
-            var PWA_VERSION = '20261224.1';
+            var PWA_VERSION = '20261225.1';
             var hadController = !!navigator.serviceWorker.controller;
             var reloadingForUpdate = false;
             var registration = null;
@@ -211,6 +211,11 @@
                         <svg class="sidebar-item-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
                         Estadística SO
                     </button>
+                    <!-- Datos personales: sólo con la vista "infracciones" (view-permissions-page.js) -->
+                    <button class="sidebar-tab" data-tab="infracciones" type="button" style="display:none;">
+                        <svg class="sidebar-item-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        Infracciones
+                    </button>
                     <!-- Sólo administradores: lo muestra view-permissions-page.js -->
                     <button class="sidebar-tab" data-tab="mapa-vivo" type="button" style="display:none;">
                         <svg class="sidebar-item-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
@@ -334,6 +339,162 @@
                 <ul id="mv-flota"></ul>
                 <div id="mv-esta"></div>
                 <button type="button" class="mv-secundario" id="mv-cerrar">Cerrar</button>
+            </dialog>
+        </div>
+
+        <!-- Reportes de infracción, Anexo 3 (infracciones-page.js) -->
+        <div id="infracciones-section" class="content-section">
+            <div class="inf-marco">
+                <div class="inf-pestanas" role="tablist" aria-label="Infracciones">
+                    <button type="button" role="tab" data-inf-vista="nuevo" aria-selected="true">Nuevo reporte</button>
+                    <button type="button" role="tab" data-inf-vista="reportes" aria-selected="false">Reportes</button>
+                    <button type="button" role="tab" data-inf-vista="seguimiento" aria-selected="false">Seguimiento</button>
+                </div>
+                <div id="inf-pendientes" class="inf-aviso" role="status" hidden></div>
+
+                <!-- Nuevo reporte -->
+                <div data-inf-panel="nuevo">
+                    <form id="inf-form" novalidate autocomplete="off">
+                        <header class="inf-formato">
+                            <img src="logo.png" alt="Aeropuerto Internacional Felipe Ángeles" width="92" height="61">
+                            <div>
+                                <p class="inf-anexo">Anexo 3 · Reporte de infracción</p>
+                                <p>Gerencia de Seguridad Operacional</p>
+                            </div>
+                        </header>
+                        <p class="inf-leyenda">El reporte de infracción y las sanciones aplicables en consecuencia serán proporcionadas y determinadas única y exclusivamente por personal de la Gerencia de Seguridad Operacional o personal del Aeropuerto que se designe para desempeñar estas funciones, de acuerdo con el procedimiento establecido en las Reglas de Operación.</p>
+
+                        <fieldset class="inf-bloque">
+                            <legend>Datos de la infracción</legend>
+                            <div class="inf-rejilla">
+                                <div class="inf-campo"><label for="inf-fecha">Fecha</label><input type="date" id="inf-fecha" required></div>
+                                <div class="inf-campo"><label for="inf-hora">Hora</label><input type="time" id="inf-hora" required></div>
+                                <div class="inf-campo"><label for="inf-tia">No. TIA <span class="inf-opcional">(si la tiene)</span></label><input type="text" id="inf-tia" maxlength="30" autocapitalize="characters" spellcheck="false" inputmode="text"></div>
+                            </div>
+                            <div class="inf-campo"><label for="inf-infractor">Nombre del infractor</label><input type="text" id="inf-infractor" maxlength="120" autocapitalize="words" spellcheck="false" required></div>
+                            <div id="inf-antecedentes" class="inf-aviso inf-antecedentes" role="status" hidden></div>
+                            <div class="inf-campo"><label for="inf-empresa">Nombre de la empresa o dependencia</label><input type="text" id="inf-empresa" maxlength="120" list="inf-empresas" data-native-datalist required><datalist id="inf-empresas"></datalist></div>
+                            <div class="inf-campo"><label for="inf-lugar">Lugar de la infracción</label><input type="text" id="inf-lugar" maxlength="160" placeholder="Ej. Plataforma de carga, posición 5" required></div>
+                            <div class="inf-campo"><label for="inf-infraccion">Infracción <span class="inf-opcional">(descripción, vehículo o matrícula)</span></label><textarea id="inf-infraccion" maxlength="500" rows="2"></textarea></div>
+                        </fieldset>
+
+                        <fieldset class="inf-bloque" id="inf-conceptos-caja">
+                            <legend>Concepto de sanción</legend>
+                            <div class="inf-conceptos-cab">
+                                <p>Marca uno o más. <span id="inf-conceptos-cuenta" aria-live="polite">Ninguno marcado</span></p>
+                                <input type="search" id="inf-buscar-concepto" placeholder="Buscar concepto, ej. velocidad" aria-label="Buscar concepto de sanción">
+                            </div>
+                            <div id="inf-conceptos" class="inf-conceptos"></div>
+                            <p id="inf-sin-conceptos" class="inf-vacio" hidden>Ningún concepto coincide con la búsqueda.</p>
+                        </fieldset>
+
+                        <fieldset class="inf-bloque">
+                            <legend>Firmas</legend>
+                            <div class="inf-firmas">
+                                <div>
+                                    <div class="inf-campo"><label for="inf-oficial">Nombre del Oficial de Operación</label><input type="text" id="inf-oficial" maxlength="120" required></div>
+                                    <div class="inf-firma" id="inf-firma-oficial-caja" tabindex="-1">
+                                        <span class="inf-firma-titulo">Firma del oficial</span>
+                                        <canvas data-firma="oficial" aria-label="Recuadro para la firma del oficial"></canvas>
+                                        <button type="button" class="inf-enlace" data-borrar-firma>Borrar firma</button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <fieldset class="inf-opciones">
+                                        <legend>¿Quién firma?</legend>
+                                        <label><input type="radio" name="inf-firmante" value="infractor" checked> El infractor</label>
+                                        <label><input type="radio" name="inf-firmante" value="superior"> Se negó: firma su superior jerárquico</label>
+                                        <label><input type="radio" name="inf-firmante" value="nadie"> Se negó: el superior firmará después</label>
+                                    </fieldset>
+                                    <div class="inf-campo" id="inf-superior-caja" hidden><label for="inf-superior">Nombre del superior jerárquico</label><input type="text" id="inf-superior" maxlength="120"></div>
+                                    <div class="inf-firma" id="inf-firma-infractor-caja" tabindex="-1">
+                                        <span class="inf-firma-titulo" id="inf-firma-infractor-titulo">Firma del infractor</span>
+                                        <canvas data-firma="infractor" aria-label="Recuadro para la firma del infractor o su superior"></canvas>
+                                        <button type="button" class="inf-enlace" data-borrar-firma>Borrar firma</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <p id="inf-aviso-negativa" class="inf-aviso" hidden>Negarse a firmar es el concepto 1: quedó marcado.</p>
+                            <p class="inf-nota"><strong>Nota:</strong> Negarse a firmar este reporte implicará el retiro del permiso de conducir, y será notificado a su superior jerárquico, el cual firmará en nombre del infractor.</p>
+                        </fieldset>
+
+                        <div class="inf-campo"><label for="inf-observaciones">Observaciones internas <span class="inf-opcional">(no aparecen en el formato)</span></label><textarea id="inf-observaciones" maxlength="1000" rows="2"></textarea></div>
+
+                        <div id="inf-errores" class="inf-aviso con-error" role="alert" tabindex="-1" hidden></div>
+                        <div class="inf-botones">
+                            <button type="submit" class="inf-principal" id="inf-guardar">Guardar reporte</button>
+                            <button type="button" class="inf-secundario" id="inf-limpiar">Limpiar</button>
+                        </div>
+                        <p class="inf-pie">Anexo 3 · Enmienda 20 · Capítulo 7 Procedimientos a seguirse para el movimiento de personas, aeronaves y vehículos en el Aeropuerto · Página 43 · Fecha de aplicación 17/07/2026</p>
+                    </form>
+
+                    <div id="inf-hecho" class="inf-hecho" tabindex="-1" hidden>
+                        <h2>Reporte guardado</h2>
+                        <p></p>
+                        <div class="inf-botones">
+                            <button type="button" class="inf-principal" data-pdf-ultimo>Descargar PDF</button>
+                            <button type="button" class="inf-secundario" data-nuevo>Capturar otro</button>
+                            <button type="button" class="inf-secundario" data-ver-reportes>Ver reportes</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reportes -->
+                <div data-inf-panel="reportes" hidden>
+                    <form id="inf-filtros" class="inf-filtros" role="search">
+                        <div class="inf-campo inf-ancho"><label for="inf-f-texto">Buscar</label><input type="search" id="inf-f-texto" placeholder="Nombre, TIA, empresa, lugar o folio"></div>
+                        <div class="inf-campo"><label for="inf-f-desde">Desde</label><input type="date" id="inf-f-desde"></div>
+                        <div class="inf-campo"><label for="inf-f-hasta">Hasta</label><input type="date" id="inf-f-hasta"></div>
+                        <div class="inf-campo inf-ancho"><label for="inf-f-concepto">Concepto</label><select id="inf-f-concepto" data-native-select><option value="">Todos los conceptos</option></select></div>
+                        <label class="inf-casilla"><input type="checkbox" id="inf-f-anuladas"> Incluir anulados</label>
+                    </form>
+                    <div class="inf-barra">
+                        <p id="inf-f-persona" class="inf-filtro-persona" hidden>Persona: <span></span> <button type="button" class="inf-enlace" data-quitar-persona>Quitar</button></p>
+                        <span id="inf-cuenta" aria-live="polite"></span>
+                        <button type="button" class="inf-secundario" id="inf-exportar">Descargar Excel (CSV)</button>
+                    </div>
+                    <div id="inf-lista" class="inf-lista"></div>
+                </div>
+
+                <!-- Seguimiento -->
+                <div data-inf-panel="seguimiento" hidden>
+                    <div class="inf-barra">
+                        <div class="inf-campo"><label for="inf-s-periodo">Periodo</label><select id="inf-s-periodo" data-native-select><option value="todo">Todo el historial</option><option value="anio">Este año</option><option value="12m">Últimos 12 meses</option></select></div>
+                        <p class="inf-ayuda">Cuentan los reportes vigentes; los anulados no. Una persona se reconoce por su TIA o, sin TIA, por su nombre.</p>
+                    </div>
+                    <div id="inf-seguimiento">
+                        <div id="inf-s-resumen" class="inf-resumen"></div>
+                        <div class="inf-dos">
+                            <section><h3 class="inf-subtitulo">Conceptos más frecuentes</h3><div id="inf-s-conceptos"></div></section>
+                            <section><h3 class="inf-subtitulo">Empresas con más reportes</h3><div id="inf-s-empresas"></div></section>
+                        </div>
+                        <section>
+                            <div class="inf-barra">
+                                <h3 class="inf-subtitulo">Por persona</h3>
+                                <span id="inf-s-cuenta"></span>
+                                <input type="search" id="inf-s-buscar" placeholder="Buscar persona, TIA o empresa" aria-label="Buscar persona">
+                            </div>
+                            <div id="inf-personas" class="inf-lista"></div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+
+            <dialog id="inf-detalle" class="inf-dialogo" aria-labelledby="inf-d-titulo">
+                <div class="inf-d-marco">
+                    <div class="inf-d-cab">
+                        <h2 id="inf-d-titulo">Reporte</h2>
+                        <button type="button" class="inf-cerrar" data-cerrar aria-label="Cerrar">✕</button>
+                    </div>
+                    <div id="inf-d-cuerpo"></div>
+                    <div id="inf-d-accion" class="inf-d-accion" hidden></div>
+                    <div class="inf-botones">
+                        <button type="button" class="inf-principal" data-pdf>Descargar PDF</button>
+                        <button type="button" class="inf-secundario" data-firmar-superior hidden>Agregar firma del superior</button>
+                        <button type="button" class="inf-peligro-suave" data-anular hidden>Anular</button>
+                        <button type="button" class="inf-secundario" data-cerrar>Cerrar</button>
+                    </div>
+                </div>
             </dialog>
         </div>
 
@@ -2956,7 +3117,7 @@
     <script src="./js/services/fauna-catalog-service.js?v=2"></script>
     <script src="./js/services/catalog-service.js"></script>
     <script src="./js/services/user-service.js"></script>
-    <script src="./js/services/permissions-service.js?v=4"></script>
+    <script src="./js/services/permissions-service.js?v=5"></script>
     <script src="./js/pages/view-permissions-page.js?v=2"></script>
     <script src="./js/ui/identity-lock.js"></script>
     <script src="./js/services/report-service.js"></script>
@@ -2987,6 +3148,8 @@
     <script src="./js/services/recorrido-geo.js"></script>
     <script src="./js/pages/tableta-page.js"></script>
     <script src="./js/pages/mapa-vivo-page.js"></script>
+    <script src="./js/ui/infraccion-pdf.js"></script>
+    <script src="./js/pages/infracciones-page.js"></script>
     <script src="./js/ui/select-colorizer.js"></script>
     <script src="./js/ui/select-enhancer.js"></script>
     <!-- Modal del mapa interactivo para seleccionar Lugar -->

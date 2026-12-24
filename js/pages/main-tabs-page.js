@@ -53,6 +53,9 @@ window.MHRMainTabsPage = (function () {
               } else if (typeof loadAfacStatistics === 'function') {
                 loadAfacStatistics();
               }
+            } else if (targetTab === 'infracciones') {
+              mainTitle.textContent = 'Reportes de infracción';
+              if (window.MHRInfracciones) window.MHRInfracciones.abrir();
             } else if (targetTab === 'mapa-vivo') {
               mainTitle.textContent = 'Mapa en vivo';
               if (window.MHRMapaVivo) window.MHRMapaVivo.abrir();

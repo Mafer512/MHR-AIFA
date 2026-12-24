@@ -36,6 +36,11 @@
             icono: 'fa-chart-column', desc: 'Gráficas e indicadores de seguridad operacional'
         },
         {
+            // Datos personales: nadie la tiene sin que se le otorgue (privada)
+            grupo: 'Seguridad Operacional', key: 'infracciones', label: 'Infracciones', editable: true, privada: true,
+            icono: 'fa-triangle-exclamation', desc: 'Reportes de infracción (Anexo 3) y seguimiento por persona; con captura puede levantarlos'
+        },
+        {
             grupo: 'Control de Fauna', key: 'fauna', label: 'Captura de Fauna', editable: true,
             icono: 'fa-dove', desc: 'Impactos, rescates y notificaciones AFAC'
         },
@@ -140,8 +145,10 @@
 
         var ver = comoLista(perms.allowed_sections);
         if (ver === null) {
-            // Sin configurar: conserva lo que veía antes (todo menos administración).
-            ver = todasLasClaves().filter(function (k) { return k !== 'admin-usuarios'; });
+            // Sin configurar: conserva lo que veía antes (todo menos administración
+            // y las vistas privadas, que se otorgan una por una).
+            ver = VISTAS.filter(function (v) { return v.key !== 'admin-usuarios' && !v.privada; })
+                .map(function (v) { return v.key; });
         } else {
             ver = expandirClavesLegadas(ver);
         }

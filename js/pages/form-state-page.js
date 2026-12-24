@@ -7,8 +7,8 @@
 
   function getFieldKey(el) {
     if (el.type === 'password' || el.id === CLAVE_ACCESO) return null;
-    // El mapa y el recorrido no son captura: sus fechas y listas no se conservan
-    if (el.closest('#mapa-vivo-section, #recorrido-barra, #recorrido-dialogo')) return null;
+    // El mapa no es captura; las infracciones llevan su propio borrador (infracciones-page.js)
+    if (el.closest('#mapa-vivo-section, #infracciones-section')) return null;
     if (el.id) return 'id::' + el.id;
     // Los radios comparten nombre: sin el valor, todos pisaban el mismo registro
     // y al volver se marcaba la última opción o ninguna.

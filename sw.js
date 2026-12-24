@@ -1,4 +1,4 @@
-const APP_VERSION = '20261224.1';
+const APP_VERSION = '20261225.1';
 const CACHE_PREFIX = 'mhr-cache-';
 const CACHE_NAME = CACHE_PREFIX + APP_VERSION;
 
@@ -19,6 +19,9 @@ const SHELL_FILES = [
     './js/services/recorrido-geo.js',
     './js/pages/tableta-page.js',
     './js/pages/mapa-vivo-page.js',
+    './assets/css/infracciones.css',
+    './js/ui/infraccion-pdf.js',
+    './js/pages/infracciones-page.js',
     './logo.png',
     // Logotipos oficiales de las formas AFAC-SA-FAUNA-I y -A/ene-22
     './assets/img/sict-logo.png',
