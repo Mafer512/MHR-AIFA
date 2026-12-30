@@ -1,4 +1,4 @@
-const APP_VERSION = '20261230.2';
+const APP_VERSION = '20261230.3';
 const CACHE_PREFIX = 'mhr-cache-';
 const CACHE_NAME = CACHE_PREFIX + APP_VERSION;
 
@@ -19,6 +19,8 @@ const SHELL_FILES = [
     './js/pages/reporte-anterior-page.js',
     './assets/css/captura-rapida.css',
     './js/pages/captura-rapida-page.js',
+    './assets/css/tutorial-reporte.css',
+    './js/pages/tutorial-reporte-page.js',
     './assets/css/recorridos.css',
     './js/services/recorrido-geo.js',
     './js/pages/tableta-page.js',

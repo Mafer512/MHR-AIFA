@@ -156,12 +156,15 @@
         if (listo || !sesion || !sesion.id) return;
         usuario = String(sesion.id);
         operar('readonly', function (s) { return s.get(usuario); }).then(function (estado) {
+            // La práctica del tutorial no es una captura que recuperar
+            if (localStorage.getItem('mhr_tutorial_en_curso')) return;
             if (estado && Date.now() - estado.guardado < VIGENCIA_MS) recuperar(estado);
         }).catch(function (e) {
             console.warn('[Borrador] No se pudo recuperar:', e);
         }).then(function () {
             listo = true;
             programar();
+            window.dispatchEvent(new Event('mhr:borrador-listo'));
         });
     });
 

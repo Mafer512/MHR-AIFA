@@ -1,0 +1,92 @@
+/* Tutorial del primer reporte (tutorial-reporte-page.js) */
+
+.tr-abrir {
+    display: block;
+    min-height: 44px;
+    margin: -8px 0 8px auto;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--blue);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+:is(.tr-abrir, .tr-card button, .tr-oferta button):focus-visible { outline: 3px solid #93b4f5; outline-offset: 2px; }
+
+.tr-velo { position: fixed; inset: 0; z-index: 22000; }
+.tr-luz {
+    position: fixed;
+    z-index: 22001;
+    border-radius: 14px;
+    box-shadow: 0 0 0 3px #7fb0ff, 0 0 0 9999px rgba(8, 14, 29, .62);
+    pointer-events: none;
+}
+.tr-luz.tr-centro { box-shadow: 0 0 0 9999px rgba(8, 14, 29, .62); }
+.tr-onda {
+    position: fixed;
+    z-index: 22002;
+    width: 18px;
+    height: 18px;
+    margin: -9px 0 0 -9px;
+    border: 3px solid #1d4ed8;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: tr-onda .6s ease-out forwards;
+}
+@keyframes tr-onda { to { transform: scale(3.4); opacity: 0; } }
+.tr-cursor {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 22003;
+    opacity: 0;
+    pointer-events: none;
+    filter: drop-shadow(0 5px 8px rgba(0, 0, 0, .35));
+    transition: transform .7s cubic-bezier(.45, .05, .25, 1), opacity .25s;
+}
+
+.tr-card,
+.tr-oferta {
+    position: fixed;
+    width: min(400px, calc(100vw - 24px));
+    border-radius: 16px;
+    background: #fff;
+    color: var(--navy);
+    box-shadow: 0 20px 60px rgba(8, 14, 29, .4);
+}
+.tr-card { z-index: 22004; overflow: hidden; }
+.tr-barra { height: 5px; background: #e2e8f0; }
+.tr-barra i { display: block; height: 100%; background: var(--blue); transition: width .4s; }
+.tr-cuerpo { padding: 16px 20px 4px; }
+.tr-cuerpo small { font-size: 13px; color: var(--muted); }
+.tr-cuerpo h2 { margin: 3px 36px 6px 0; padding: 0; border: 0; font-size: 19px; line-height: 1.25; color: var(--navy); }
+.tr-cuerpo p,
+.tr-oferta p { margin: 0; font-size: 15px; line-height: 1.5; color: #334155; }
+.tr-pie { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px 18px; }
+.tr-card .ra-principal:disabled { background: #64748b; }
+.tr-cerrar {
+    position: absolute;
+    top: 11px;
+    right: 8px;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: #475569;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.tr-oferta { right: 20px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 8000; padding: 18px 20px; }
+.tr-oferta strong { display: block; margin-bottom: 4px; font-size: 17px; }
+.tr-oferta .tr-pie { padding: 14px 0 0; }
+
+@media (max-width: 600px) {
+    .tr-oferta { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) { .tr-cursor, .tr-barra i { transition: none; } }
