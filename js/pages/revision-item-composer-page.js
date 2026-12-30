@@ -19,8 +19,10 @@
     }
 
     function getConditionOptionsHtml() {
-        var src = document.querySelector('.condicion-select');
-        return src ? src.innerHTML : '<option value="">Seleccione condición</option>';
+        // Propias de este formato: antes se copiaban de la página y salían las de daño por fauna.
+        return '<option value="">Seleccione condición</option>' + ['Satisfactorio', 'No Satisfactorio', 'N/A'].map(function (c) {
+            return '<option value="' + c + '">' + c + '</option>';
+        }).join('');
     }
 
     function getPriorityOptionsHtml() {
