@@ -1,4 +1,4 @@
-const APP_VERSION = '20261231.1';
+const APP_VERSION = '20261231.2';
 const CACHE_PREFIX = 'mhr-cache-';
 const CACHE_NAME = CACHE_PREFIX + APP_VERSION;
 
@@ -20,7 +20,9 @@ const SHELL_FILES = [
     './assets/css/captura-rapida.css',
     './js/pages/captura-rapida-page.js',
     './assets/css/tutorial-reporte.css',
+    './js/ui/tutorial-guiado.js',
     './js/pages/tutorial-reporte-page.js',
+    './js/pages/tutorial-infracciones-page.js',
     './assets/css/recorridos.css',
     './js/services/recorrido-geo.js',
     './js/pages/tableta-page.js',
@@ -28,6 +30,7 @@ const SHELL_FILES = [
     './assets/css/infracciones.css',
     './js/ui/infraccion-fotos.js',
     './js/ui/infraccion-pdf.js',
+    './js/ui/infraccion-personas.js',
     './js/pages/infracciones-page.js',
     './logo.png',
     // Logotipos oficiales de las formas AFAC-SA-FAUNA-I y -A/ene-22

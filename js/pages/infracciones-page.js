@@ -87,6 +87,7 @@
     var ultimoGuardado = null; // para el PDF después de guardar
     var pads = {};
     var F = window.MHRInfraccionFotos;
+    var P = window.MHRInfraccionPersonas;
     var fotosEspera = 0, fotosError = '';   // reportes con fotos sin enviar
 
     // ── Utilidades ───────────────────────────────────────────────────────────
@@ -349,37 +350,8 @@
 
     function vigentes(l) { return (l || lista).filter(function (r) { return !r.anulada_en; }); }
 
-    // Una persona es su TIA; sin TIA, su nombre. Si el nombre ya aparece con
-    // TIA, se suma a esa persona.
-    function agrupar(l) {
-        var grupos = {}, porNombre = {};
-        function grupo(clave, r) {
-            if (!grupos[clave]) grupos[clave] = { clave: clave, tia: r.tia || '', nombre: r.infractor, empresa: r.empresa, reportes: [] };
-            return grupos[clave];
-        }
-        l.forEach(function (r) {
-            if (!r.tia) return;
-            grupo('T:' + r.tia, r).reportes.push(r);
-            porNombre[normal(r.infractor)] = porNombre[normal(r.infractor)] || 'T:' + r.tia;
-        });
-        l.forEach(function (r) {
-            if (r.tia) return;
-            var clave = porNombre[normal(r.infractor)] || 'N:' + normal(r.infractor);
-            grupo(clave, r).reportes.push(r);
-        });
-        return Object.keys(grupos).map(function (k) {
-            var g = grupos[k];
-            g.reportes.sort(function (a, b) { return (b.fecha + b.hora).localeCompare(a.fecha + a.hora); });
-            var ultimo = g.reportes[0];
-            g.nombre = ultimo.infractor;
-            g.empresa = ultimo.empresa;
-            g.ultima = ultimo.fecha;
-            var cuenta = {};
-            g.reportes.forEach(function (r) { (r.conceptos || []).forEach(function (c) { cuenta[c] = (cuenta[c] || 0) + 1; }); });
-            g.conceptos = Object.keys(cuenta).map(Number).sort(function (a, b) { return cuenta[b] - cuenta[a] || a - b; });
-            return g;
-        });
-    }
+    // Quién es quién: js/ui/infraccion-personas.js
+    function agrupar(l) { return P.agrupar(l); }
 
     function personaDe(r) {
         var grupos = agrupar(vigentes());
@@ -443,23 +415,102 @@
         $('#inf-sin-conceptos').hidden = visibles > 0;
     }
 
+    // ── ¿Ya tiene infracciones? ──────────────────────────────────────────────
+    // Mientras se escribe el nombre o la TIA se sugieren las personas ya
+    // registradas, para no duplicarlas por una letra o un apellido de menos.
+    var practica = false;      // tutorial: sólo existe la persona de ejemplo
+    var DEMO = [
+        { id: 'demo1', fecha: '2026-01-12', hora: '09:30', tia: 'EJEMP10', infractor: 'Persona Ejemplo Pérez', empresa: 'Empresa de ejemplo', conceptos: [25] },
+        { id: 'demo2', fecha: '2026-01-05', hora: '16:10', tia: 'EJEMP10', infractor: 'Persona Ejemplo Pérez', empresa: 'Empresa de ejemplo', conceptos: [24] }
+    ];
+    var otraPersona = {};      // claves que quien captura ya descartó
+    var confirmada = '';       // clave + datos con los que se eligió
+    var memoPersonas = null;
+
+    function personas() {
+        if (practica) return agrupar(DEMO);
+        var enCola = localStorage.getItem(llavePendientes()) || '';
+        var m = memoPersonas;
+        if (!m || m.lista !== lista || m.n !== lista.length || m.enCola !== enCola) {
+            m = memoPersonas = { lista: lista, n: lista.length, enCola: enCola };
+            m.grupos = agrupar(pendientes().map(function (p) { return p.registro; }).concat(vigentes()));
+        }
+        return m.grupos;
+    }
+    function capturado() { return { tia: limpiarTia($('#inf-tia').value), nombre: $('#inf-infractor').value.trim() }; }
+    function firmaDe(g, d) { return g.clave + '|' + d.tia + '|' + normal(d.nombre); }
+
+    function candidatas() {
+        var d = capturado();
+        var l = P.buscar(personas(), d.tia, d.nombre);
+        if (l.some(function (x) { return P.coincide(x.g, d.tia, d.nombre) || confirmada === firmaDe(x.g, d); })) return [];
+        return l.filter(function (x) { return !otraPersona[x.g.clave]; });
+    }
+
+    var sugerenciasPintadas = '';
+    function pintarSugerencias(urgente) {
+        var caja = $('#inf-sugerencias');
+        var l = candidatas().slice(0, 4);
+        if (!l.length) urgente = false;
+        var html = !l.length ? '' :
+            '<p role="status">' + (urgente ? '<strong>Antes de guardar, confirma quién es.</strong> Ya hay reportes con datos casi iguales:'
+                : l.length === 1 ? '¿Es esta persona? Ya tiene reportes.' : '¿Es alguna de estas personas? Ya tienen reportes.') + '</p>' +
+            l.map(function (x) {
+                var g = x.g, n = g.reportes.length;
+                return '<button type="button" class="inf-sugerida" data-es-persona="' + esc(g.clave) + '">' +
+                    '<span class="inf-p-cuenta ' + (n >= 3 ? 'alto' : n === 2 ? 'medio' : '') + '" aria-label="' + plural(n, 'reporte', 'reportes') + '">' + n + '</span>' +
+                    '<span class="inf-p-datos"><strong>' + esc(g.nombre) + '</strong><span>' + (g.tia ? 'TIA ' + esc(g.tia) : 'Sin TIA') + ' · ' + esc(g.empresa) + '</span></span>' +
+                    '<span class="inf-s-elegir">Es esta</span></button>';
+            }).join('') +
+            '<button type="button" class="inf-enlace" data-otra-persona>' + (l.length === 1 ? 'No, es otra persona' : 'No, ninguna de ellas') + '</button>';
+        caja.hidden = !l.length;
+        caja.classList.toggle('con-duda', !!urgente);
+        // Volver a pintar lo mismo quitaría el botón justo al tocarlo
+        if (html !== sugerenciasPintadas) { caja.innerHTML = html; sugerenciasPintadas = html; }
+        return caja;
+    }
+
+    function elegirPersona(clave) {
+        var g = personas().filter(function (x) { return x.clave === clave; })[0];
+        if (!g) return;
+        var d = capturado(), k = P.claveTia(d.tia);
+        // Una TIA claramente distinta puede ser la nueva: se respeta la escrita
+        var misma = !k || g.tias.some(function (t) { return P.casiIgual(P.claveTia(t), k) || P.claveTia(t).indexOf(k) === 0; });
+        if (g.tia && misma) $('#inf-tia').value = g.tia;
+        $('#inf-infractor').value = g.nombre;
+        if (!$('#inf-empresa').value.trim()) $('#inf-empresa').value = g.empresa;
+        confirmada = firmaDe(g, capturado());
+        revisarAntecedentes();
+        revalidar();
+        guardarBorrador();
+        if (g.tia && !misma) window.mhr.toast('⚠️ Se conservó la TIA que escribiste; en el seguimiento saldrá aparte de la ' + g.tia + '.', 'warning');
+        $('#inf-lugar').focus({ preventScroll: true });
+    }
+
+    function descartarSugerencias() {
+        candidatas().forEach(function (x) { otraPersona[x.g.clave] = true; });
+        revisarAntecedentes();
+        $('#inf-empresa').focus({ preventScroll: true });
+    }
+
     // Aviso de reincidencia mientras se captura
     function revisarAntecedentes() {
         var caja = $('#inf-antecedentes');
         if (!caja) return;
-        var tia = limpiarTia($('#inf-tia').value);
-        var nombre = normal($('#inf-infractor').value);
-        var previos = [];
-        if (tia.length >= 3) previos = vigentes().filter(function (r) { return r.tia === tia; });
-        if (!previos.length && nombre.split(' ').length >= 2) previos = vigentes().filter(function (r) { return normal(r.infractor) === nombre; });
-        if (!previos.length) { caja.hidden = true; return; }
-        var u = previos[0];
-        var faltan = !$('#inf-infractor').value.trim() || !$('#inf-empresa').value.trim();
+        pintarSugerencias();
+        var d = capturado();
+        var g = d.nombre ? P.exacta(personas(), d.tia, d.nombre) : null;
+        if (!g) { caja.hidden = true; return; }
+        if (otraPersona[g.clave]) {
+            caja.hidden = false;
+            caja.innerHTML = 'Con estos datos, el seguimiento la contaría junto con <strong>' + esc(g.nombre) + '</strong>. ' +
+                (d.tia ? 'Revisa el número de TIA.' : 'Escribe su TIA o su nombre completo para distinguirlas.');
+            return;
+        }
+        var u = g.reportes[0], n = g.reportes.length;
         caja.hidden = false;
-        caja.innerHTML = '<strong>' + (previos.length === 1 ? 'Ya tiene 1 reporte' : 'Ya tiene ' + previos.length + ' reportes') + ' registrado' + (previos.length === 1 ? '' : 's') + '.</strong> ' +
-            'El último, el ' + fechaCorta(u.fecha) + ': ' + esc((u.conceptos || []).map(function (c) { return POR_NUMERO[c] ? POR_NUMERO[c].corto : c; }).join(', ')) + '.' +
-            (faltan && u.tia === tia ? ' <button type="button" class="inf-enlace" data-usar-datos>Usar sus datos: ' + esc(u.infractor) + ', ' + esc(u.empresa) + '</button>' : '');
-        caja.dataset.id = u.id;
+        caja.innerHTML = '<strong>Ya tiene ' + plural(n, 'reporte registrado', 'reportes registrados') + '.</strong> ' +
+            'El último, el ' + fechaCorta(u.fecha) + ': ' + esc((u.conceptos || []).map(function (c) { return POR_NUMERO[c] ? POR_NUMERO[c].corto : c; }).join(', ')) + '.';
     }
 
     function pintarEmpresas() {
@@ -476,7 +527,7 @@
     function guardarBorrador() {
         clearTimeout(relojBorrador);
         relojBorrador = setTimeout(function () {
-            if (!uid()) return;
+            if (!uid() || practica) return;
             var datos = { campos: {}, conceptos: marcados(), firmante: firmante(), t: Date.now() };
             CAMPOS.forEach(function (id) { var el = document.getElementById(id); if (el) datos.campos[id] = el.value; });
             var algo = datos.conceptos.length || ['inf-tia', 'inf-infractor', 'inf-empresa', 'inf-lugar', 'inf-infraccion', 'inf-observaciones'].some(function (id) { return datos.campos[id]; });
@@ -498,6 +549,8 @@
     function limpiarFormulario() {
         var form = $('#inf-form');
         form.reset();
+        otraPersona = {};
+        confirmada = '';
         $$('[aria-invalid]').forEach(function (el) { el.removeAttribute('aria-invalid'); });
         $('#inf-errores').hidden = true;
         $('#inf-fecha').value = hoyISO();
@@ -581,6 +634,12 @@
         e.preventDefault();
         if (!permisos.editar) return;
         if (!validar()) return;
+        if (candidatas().some(function (x) { return x.segura; })) {
+            var duda = pintarSugerencias(true);
+            duda.scrollIntoView({ block: 'center' });
+            duda.focus({ preventScroll: true });
+            return;
+        }
         var btn = $('#inf-guardar');
         btn.disabled = true;
         btn.textContent = 'Guardando…';
@@ -665,7 +724,7 @@
             if (persona && persona.ids.indexOf(r.id) === -1) return false;
             if (t) {
                 var texto = normal([r.folio, r.infractor, r.empresa, r.lugar, r.infraccion, r.oficial, r.superior].join(' '));
-                if (texto.indexOf(t) === -1 && (!r.tia || r.tia.indexOf(tiaT) === -1)) return false;
+                if (texto.indexOf(t) === -1 && (!r.tia || !P.claveTia(tiaT) || P.claveTia(r.tia).indexOf(P.claveTia(tiaT)) === -1)) return false;
             }
             return true;
         });
@@ -781,7 +840,7 @@
 
         var buscar = normal($('#inf-s-buscar') ? $('#inf-s-buscar').value : '');
         var personas = grupos.filter(function (g) {
-            return !buscar || normal(g.nombre + ' ' + g.tia + ' ' + g.empresa).indexOf(buscar) !== -1;
+            return !buscar || normal(g.nombre + ' ' + g.tias.join(' ') + ' ' + g.empresa).indexOf(buscar) !== -1;
         }).sort(function (a, b) { return b.reportes.length - a.reportes.length || b.ultima.localeCompare(a.ultima); });
 
         $('#inf-s-resumen').innerHTML = [
@@ -795,12 +854,16 @@
         $('#inf-s-cuenta').textContent = plural(personas.length, 'persona', 'personas');
         $('#inf-personas').innerHTML = personas.length ? personas.slice(0, 200).map(function (g) {
             var n = g.reportes.length;
+            var otras = g.tias.filter(function (t) { return t !== g.tia; });
+            var par = P.parecida(g, grupos);
             var nivel = n >= 3 ? 'alto' : (n === 2 ? 'medio' : '');
             return '<button type="button" class="inf-persona" data-persona="' + esc(g.clave) + '">' +
                 '<span class="inf-p-cuenta ' + nivel + '" aria-label="' + plural(n, 'reporte', 'reportes') + '">' + n + '</span>' +
                 '<span class="inf-p-datos"><strong>' + esc(g.nombre) + '</strong>' +
                 '<span>' + (g.tia ? 'TIA ' + esc(g.tia) + ' · ' : 'Sin TIA · ') + esc(g.empresa) + '</span>' +
-                '<span class="inf-p-conceptos">' + g.conceptos.slice(0, 2).map(function (c) { return esc(POR_NUMERO[c].corto); }).join(' · ') + '</span></span>' +
+                '<span class="inf-p-conceptos">' + g.conceptos.slice(0, 2).map(function (c) { return esc(POR_NUMERO[c].corto); }).join(' · ') + '</span>' +
+                (otras.length ? '<span class="inf-p-nota">TIA también escrita como ' + esc(otras.join(', ')) + '</span>' : '') +
+                (par ? '<span class="inf-p-nota">Revisa si es la misma que ' + esc(par.nombre) + (par.tia ? ', TIA ' + esc(par.tia) : ', sin TIA') + '</span>' : '') + '</span>' +
                 '<span class="inf-p-ultima">Último<br>' + fechaCorta(g.ultima) + '</span>' +
                 '</button>';
         }).join('') : '<p class="inf-vacio">' + (buscar ? 'Nadie coincide con la búsqueda.' : 'Sin reportes en este periodo.') + '</p>';
@@ -1010,6 +1073,7 @@
         });
         form.addEventListener('change', function (e) {
             if (e.target.name === 'inf-firmante') alCambiarFirmante();
+            if (e.target.id === 'inf-tia' || e.target.id === 'inf-infractor') revisarAntecedentes();
             if (e.target.name === 'inf-concepto') contarConceptos();
             revalidar();
             guardarBorrador();
@@ -1024,6 +1088,8 @@
             if (b.dataset.infVista) return cambiarVista(b.dataset.infVista);
             if (b.dataset.abrir) return abrirDetalle(b.dataset.abrir);
             if (b.dataset.persona) return verPersona(b.dataset.persona);
+            if (b.dataset.esPersona) return elegirPersona(b.dataset.esPersona);
+            if (b.hasAttribute('data-otra-persona')) return descartarSugerencias();
             if (b.hasAttribute('data-mas')) { mostrar += POR_PAGINA; return pintarReportes(); }
             if (b.hasAttribute('data-recargar')) { cargar(true).then(pintarTodo, pintarTodo); return pintarTodo(); }
             if (b.hasAttribute('data-reintentar')) return enviarPendientes();
@@ -1035,15 +1101,6 @@
                 var el = document.getElementById(b.dataset.ir);
                 if (el) { el.scrollIntoView({ block: 'center' }); if (el.focus) el.focus({ preventScroll: true }); }
                 return;
-            }
-            if (b.hasAttribute('data-usar-datos')) {
-                var u = buscarReporte($('#inf-antecedentes').dataset.id);
-                if (u) {
-                    if (!$('#inf-infractor').value.trim()) $('#inf-infractor').value = u.infractor;
-                    if (!$('#inf-empresa').value.trim()) $('#inf-empresa').value = u.empresa;
-                    revisarAntecedentes();
-                    guardarBorrador();
-                }
             }
         });
 
@@ -1085,6 +1142,8 @@
         await leerPermisos();
         if (!permisos.ver) return;
         var nombre = await leerNombre();
+        var guia = window.MHRTutorialInfracciones, listo;
+        if (guia) guia.recuperar();
         var oficial = $('#inf-oficial');
         if (!oficial.value) oficial.value = nombre;
         if (!$('#inf-fecha').value) {
@@ -1093,9 +1152,10 @@
             if (!oficial.value) oficial.value = nombre;
             contarConceptos();
             alCambiarFirmante();
-            F.recuperar();
+            listo = F.recuperar();
         }
         cambiarVista(vista || (permisos.editar ? 'nuevo' : 'reportes'));
+        if (guia && permisos.editar) Promise.resolve(listo).then(guia.ofrecer);
         contarFotos();
         enviarPendientes();
         cargar(true).then(pintarTodo, pintarTodo);
@@ -1105,5 +1165,12 @@
     window.addEventListener('mhr:sesion', function () { setTimeout(enviarPendientes, 3000); });
     if (uid()) setTimeout(enviarPendientes, 5000);
 
-    window.MHRInfracciones = { abrir: abrir, CONCEPTOS: CONCEPTOS, FORMATO: FORMATO, agrupar: agrupar };
+    // Para el tutorial (tutorial-infracciones-page.js)
+    function vacio() {
+        return $('#inf-hecho').hidden && !marcados().length && !$('#inf-fotos .con-foto') && firmante() === 'infractor' &&
+            Object.keys(pads).every(function (k) { return pads[k].vacio(); }) &&
+            ['inf-tia', 'inf-infractor', 'inf-empresa', 'inf-lugar', 'inf-infraccion', 'inf-observaciones'].every(function (id) { return !document.getElementById(id).value.trim(); });
+    }
+
+    window.MHRInfracciones = { vacio: vacio, limpiar: limpiarFormulario, practica: function (si) { practica = si; }, abrir: abrir, CONCEPTOS: CONCEPTOS, FORMATO: FORMATO, agrupar: agrupar };
 })();

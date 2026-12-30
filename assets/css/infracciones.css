@@ -489,3 +489,28 @@
 @media (max-width: 420px) {
     .inf-fotos, .inf-fotos-ver { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Personas ya registradas, mientras se captura */
+.inf-sugerencias { display: grid; gap: 8px; margin: -2px 0 14px; padding: 12px; border: 1px solid #bfdbfe; border-radius: 12px; background: #eff6ff; outline: none; }
+.inf-sugerencias p { margin: 0; color: #1e3a8a; font-size: 14px; line-height: 1.45; }
+.inf-sugerencias.con-duda { border: 2px solid #f59e0b; background: #fffbeb; }
+.inf-sugerencias.con-duda p { color: #78350f; }
+.inf-sugerencias > .inf-enlace { justify-self: start; min-height: 44px; padding: 0 2px; font-size: 14px; }
+.inf-sugerida {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid #c8d4e6;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--navy);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.inf-sugerida:hover { border-color: var(--blue); }
+.inf-s-elegir { color: var(--blue); font-size: 14px; font-weight: 700; }
+.inf-p-datos .inf-p-nota { color: #92400e; font-size: 13px; }

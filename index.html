@@ -7,7 +7,7 @@
     <title>MHR · AIFA</title>
     <meta name="description" content="Sistema institucional de reportes de mantenimiento y seguridad operacional del Aeropuerto Internacional Felipe Ángeles.">
     <!-- PWA: manifest e iconos -->
-    <link rel="manifest" href="./manifest.webmanifest?v=20261231.1">
+    <link rel="manifest" href="./manifest.webmanifest?v=20261231.2">
     <meta name="theme-color" content="#1e3a5f">
     <meta name="color-scheme" content="dark light">
     <meta name="application-name" content="MHR">
@@ -27,7 +27,7 @@
         (function () {
             if (!('serviceWorker' in navigator)) return;
 
-            var PWA_VERSION = '20261231.1';
+            var PWA_VERSION = '20261231.2';
             var hadController = !!navigator.serviceWorker.controller;
             var reloadingForUpdate = false;
             var registration = null;
@@ -355,6 +355,7 @@
                 <!-- Nuevo reporte -->
                 <div data-inf-panel="nuevo">
                     <form id="inf-form" novalidate autocomplete="off">
+                        <button type="button" id="tutorial-infracciones-btn" class="tr-abrir">Ver tutorial</button>
                         <header class="inf-formato">
                             <img src="logo.png" alt="Aeropuerto Internacional Felipe Ángeles" width="92" height="61">
                             <div>
@@ -372,6 +373,7 @@
                                 <div class="inf-campo"><label for="inf-tia">No. TIA <span class="inf-opcional">(si la tiene)</span></label><input type="text" id="inf-tia" maxlength="30" autocapitalize="characters" spellcheck="false" inputmode="text"></div>
                             </div>
                             <div class="inf-campo"><label for="inf-infractor">Nombre del infractor</label><input type="text" id="inf-infractor" maxlength="120" autocapitalize="words" spellcheck="false" required></div>
+                            <div id="inf-sugerencias" class="inf-sugerencias" role="group" aria-label="Personas ya registradas" tabindex="-1" hidden></div>
                             <div id="inf-antecedentes" class="inf-aviso inf-antecedentes" role="status" hidden></div>
                             <div class="inf-campo"><label for="inf-empresa">Nombre de la empresa o dependencia</label><input type="text" id="inf-empresa" maxlength="120" list="inf-empresas" data-native-datalist required><datalist id="inf-empresas"></datalist></div>
                             <div class="inf-campo"><label for="inf-lugar">Lugar de la infracción</label><input type="text" id="inf-lugar" maxlength="160" placeholder="Ej. Plataforma de carga, posición 5" required></div>
@@ -3156,13 +3158,16 @@
     <script src="./js/ui/borrador.js"></script>
     <script src="./js/pages/reporte-anterior-page.js"></script>
     <script src="./js/pages/captura-rapida-page.js"></script>
+    <script src="./js/ui/tutorial-guiado.js"></script>
     <script src="./js/pages/tutorial-reporte-page.js"></script>
     <script src="./js/services/recorrido-geo.js"></script>
     <script src="./js/pages/tableta-page.js"></script>
     <script src="./js/pages/mapa-vivo-page.js"></script>
     <script src="./js/ui/infraccion-fotos.js"></script>
     <script src="./js/ui/infraccion-pdf.js"></script>
+    <script src="./js/ui/infraccion-personas.js"></script>
     <script src="./js/pages/infracciones-page.js"></script>
+    <script src="./js/pages/tutorial-infracciones-page.js"></script>
     <script src="./js/ui/select-colorizer.js"></script>
     <script src="./js/ui/select-enhancer.js"></script>
     <!-- Modal del mapa interactivo para seleccionar Lugar -->
