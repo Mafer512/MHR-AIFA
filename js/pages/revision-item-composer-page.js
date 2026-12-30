@@ -375,6 +375,7 @@
             });
         }
 
+        if (window.MHRCapturaRapida) window.MHRCapturaRapida.mejorar(card);
         return card;
     }
 
@@ -697,6 +698,7 @@
         leer: leerItems,
         restaurar: restaurarItems,
         catalogo: function (id) { return itemMap[id] || null; },
+        activar: activateItem,
         asegurarSelector: function () { ensureSingleComboRow(); }
     };
     window.mhr.resetItemSelector = function () {

@@ -76,6 +76,7 @@
         if (!reportes.length) {
             try { reportes = JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { reportes = []; }
             pintar();
+            window.dispatchEvent(new Event('mhr:reportes-listos'));
         }
         if (!window.supabaseClient || !navigator.onLine) return Promise.resolve();
         if (!forzar && Date.now() - cargadoEn < RECARGA_MS) return Promise.resolve();
@@ -85,6 +86,7 @@
             reportes = lista;
             try { localStorage.setItem(k, JSON.stringify(lista)); } catch (e) { }
             pintar();
+            window.dispatchEvent(new Event('mhr:reportes-listos'));
         }).catch(function (e) {
             cargadoEn = 0;
             console.warn('[Reporte anterior] No se pudo consultar:', e);
@@ -487,7 +489,7 @@
         return datos;
     }
 
-    window.MHRReporteAnterior = { decorar: decorar, datosDe: datosDe };
+    window.MHRReporteAnterior = { decorar: decorar, datosDe: datosDe, reportes: function () { return reportes; } };
 
     // ── Cuándo se actualiza ──────────────────────────────────────────────────
     new MutationObserver(pintar).observe(contenedor, { childList: true });

@@ -1,0 +1,57 @@
+/* Captura rápida del formato de revisión (captura-rapida-page.js) */
+
+:is(.cr-tarjeta, .cr-frecuentes, .cr-sugerencias) [hidden] { display: none !important; }
+
+.cr-tarjeta { scroll-margin-top: 80px; }
+.cr-tarjeta > .item-card-toggle { width: 100%; text-align: left; }
+.cr-tarjeta .item-card-body > br { display: none; }
+.cr-tarjeta .item-card-body > :is(label, .dynamic-photo-upload-area) { margin: 18px 0 0 !important; }
+
+.cr-campo { margin-top: 18px; }
+.cr-titulo { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: #334155; }
+.cr-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.cr-boton,
+.cr-atajo,
+.cr-sugerencia {
+    min-height: 46px;
+    padding: 8px 16px;
+    border: 1.5px solid #c3d0e2;
+    border-radius: 10px;
+    background: #fff;
+    color: #1e293b;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: left;
+    cursor: pointer;
+}
+.cr-boton[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: #fff; }
+
+/* Mismos colores que usaban las listas y que lleva el PDF */
+.cr-boton[aria-pressed="true"]:is([data-valor="Satisfactorio"], [data-valor="Daño Menor"], [aria-pressed][data-valor="1"]) { border-color: #1e7e34; background: #1e7e34; }
+.cr-boton[aria-pressed="true"]:is([data-valor="Daño Mayor"], [data-valor="2"]) { border-color: #d39e00; background: #ffc107; color: #1f2937; }
+.cr-boton[aria-pressed="true"][data-valor="Daño Severo"] { border-color: #c2570c; background: #c2570c; }
+.cr-boton[aria-pressed="true"]:is([data-valor="No Satisfactorio"], [data-valor="Daño Catastrofico"], [data-valor="3"]) { border-color: #b02a37; background: #b02a37; }
+
+:is(.cr-boton, .cr-atajo, .cr-sugerencia):focus-visible { outline: 3px solid #93b4f5; outline-offset: 2px; }
+
+.cr-atajos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.cr-atajo { border-color: #b8c9e2; color: var(--blue); }
+.cr-atajo:disabled { opacity: .6; }
+.cr-nota { flex: 1 1 180px; font-size: 14px; color: #475569; }
+
+.cr-sugerencias { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.cr-sugerencias:empty { display: none; }
+.cr-sugerencia { border-style: dashed; font-weight: 500; font-size: 14px; overflow-wrap: anywhere; }
+
+.cr-resumen { display: grid; gap: 3px; padding: 8px 4px 2px; font-size: 15px; color: var(--navy); }
+.cr-falta { font-size: 14px; font-weight: 600; color: #b45309; }
+.cr-copiar { margin: 8px 8px 0 0; }
+
+.cr-frecuentes { flex: 1 1 100%; margin-bottom: 4px; }
+
+/* Todos los nombres de campo se leen igual */
+.cr-tarjeta .item-card-body > label,
+.cr-tarjeta .dynamic-photo-upload-area > div:first-child { font-size: 14px !important; font-weight: 600; color: #334155 !important; }
