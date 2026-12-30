@@ -64,6 +64,16 @@
       if (resp.error) throw resp.error;
       return resp.data || [];
     },
+    async getUltimosReportes(client){
+      // Los más recientes del equipo, con lo necesario para partir de uno de ellos
+      var resp = await client
+        .from('reports')
+        .select('id, folio, fecha_utc, created_at, tipo_inspeccion, turno, pista, responsable, estatus, observacion, report_inspection_items(id, item_catalogo_id, item_nombre, lugar, hallazgo, condicion, observaciones, prioridad, codigo_seguimiento, orden, datos_extra, report_inspection_item_photos(bucket, storage_path))')
+        .order('created_at', { ascending: false })
+        .limit(20);
+      if (resp.error) throw resp.error;
+      return resp.data || [];
+    },
     async insertReport(client, payload){
       return await client.from('reports').insert([payload]).select();
     },

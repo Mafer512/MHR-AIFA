@@ -215,7 +215,8 @@ window.MHROfflineReportSyncPage = (function () {
                 if (codigo && codigo.value.trim()) fields.push({ key: 'codigo', value: codigo.value.trim() });
                 if (followupStatus && followupStatus.value.trim()) fields.push({ key: 'followup_status', value: followupStatus.value.trim() });
                 if (followupObs && followupObs.value.trim()) fields.push({ key: 'followup_observaciones', value: followupObs.value.trim() });
-                filled.push({ id: itemId, fotosKey: card.dataset.fotosKey || itemId, name: name, fields: fields, followupStatus: followupStatus ? followupStatus.value : '', followupObs: followupObs ? followupObs.value : '' });
+                var previo = window.MHRReporteAnterior ? window.MHRReporteAnterior.datosDe(card) : {};
+                filled.push({ id: itemId, fotosKey: card.dataset.fotosKey || itemId, name: name, fields: fields, followupStatus: followupStatus ? followupStatus.value : '', followupObs: followupObs ? followupObs.value : '', previo: previo });
             });
 
             // Fotos: guardar como dataURL para poder re-subirlas al sincronizar
@@ -367,7 +368,7 @@ window.MHROfflineReportSyncPage = (function () {
                     var parsedCatalogId = (it.id && /^[0-9a-fA-F-]{36}$/.test(String(it.id))) ? it.id : null;
                     
                     // Construir datos_extra con estado de seguimiento
-                    var datosExtra = {};
+                    var datosExtra = Object.assign({}, it.previo);
                     if (it.followupStatus) datosExtra.followup_status = it.followupStatus;
                     if (it.followupObs) datosExtra.followup_observaciones = it.followupObs;
                     
@@ -494,6 +495,7 @@ window.MHROfflineReportSyncPage = (function () {
             }
 
             window.updatePendingBadge();
+            if (successCount) window.dispatchEvent(new Event('mhr:reporte-guardado'));
 
             if (successCount === pending.length) {
                 showOfflineBanner('✅ ' + successCount + ' reporte(s) sincronizado(s) correctamente', 'synced');

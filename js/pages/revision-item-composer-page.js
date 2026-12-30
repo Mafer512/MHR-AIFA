@@ -652,7 +652,9 @@
                 campos: campos,
                 mapImage: lugar.dataset.mapImage || '',
                 mapsUrl: lugar.dataset.mapsUrl || '',
-                fotos: (window.itemPhotos[card.dataset.fotosKey] || []).slice()
+                fotos: (window.itemPhotos[card.dataset.fotosKey] || []).slice(),
+                plegada: card.querySelector('.item-card-body').style.display === 'none',
+                previo: card.dataset.previo ? JSON.parse(card.dataset.previo) : null
             };
         });
     }
@@ -671,6 +673,11 @@
                 var el = card.querySelector('.dynamic-' + c);
                 if (!el || !guardado.campos[c]) return;
                 el.value = guardado.campos[c];
+                // Una opción que ya no está en el catálogo no debe perderse en silencio.
+                if (el.tagName === 'SELECT' && el.value !== guardado.campos[c]) {
+                    el.add(new Option(guardado.campos[c], guardado.campos[c]));
+                    el.value = guardado.campos[c];
+                }
                 el.dispatchEvent(new Event('change', { bubbles: true }));
             });
             var lugar = card.querySelector('.dynamic-lugar');
@@ -678,13 +685,20 @@
             if (guardado.mapsUrl) lugar.dataset.mapsUrl = guardado.mapsUrl;
             window.itemPhotos[card.dataset.fotosKey] = guardado.fotos.slice();
             renderDynamicPhotoPreviews(card, card.dataset.fotosKey);
+            if (guardado.previo) window.MHRReporteAnterior.decorar(card, guardado.previo);
+            if (guardado.plegada) card.querySelector('.item-card-toggle').click();
             puestos++;
         });
         return puestos;
     }
 
     window.mhr = window.mhr || {};
-    window.mhr.itemsBorrador = { leer: leerItems, restaurar: restaurarItems };
+    window.mhr.itemsBorrador = {
+        leer: leerItems,
+        restaurar: restaurarItems,
+        catalogo: function (id) { return itemMap[id] || null; },
+        asegurarSelector: function () { ensureSingleComboRow(); }
+    };
     window.mhr.resetItemSelector = function () {
         selectedContainer.innerHTML = '';
         ensureSingleComboRow();

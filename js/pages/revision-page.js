@@ -217,7 +217,8 @@ window.MHRRevisionPage = (function () {
                 if (codigo && codigo.value.trim()) fields.push({ key: 'codigo', value: codigo.value.trim() });
                 if (followupStatus && followupStatus.value.trim()) fields.push({ key: 'followup_status', value: followupStatus.value.trim() });
                 if (followupObs && followupObs.value.trim()) fields.push({ key: 'followup_observaciones', value: followupObs.value.trim() });
-                filled.push({ id: itemId, fotosKey: card.dataset.fotosKey || itemId, name: name, fields: fields, followupStatus: followupStatus ? followupStatus.value : '', followupObs: followupObs ? followupObs.value : '' });
+                var previo = window.MHRReporteAnterior ? window.MHRReporteAnterior.datosDe(card) : {};
+                filled.push({ id: itemId, fotosKey: card.dataset.fotosKey || itemId, name: name, fields: fields, followupStatus: followupStatus ? followupStatus.value : '', followupObs: followupObs ? followupObs.value : '', previo: previo });
             });
 
             if (filled.length === 0) {
@@ -328,7 +329,7 @@ window.MHRRevisionPage = (function () {
                             else if (k.includes('codigo') || k.includes('seguimiento')) codigoVal = v;
                         });
                         var parsedCatalogId = (f.id && /^[0-9a-fA-F-]{36}$/.test(String(f.id))) ? f.id : null;
-                        var datosExtra = {};
+                        var datosExtra = Object.assign({}, f.previo);
                         if (f.followupStatus) datosExtra.followup_status = f.followupStatus;
                         if (f.followupObs) datosExtra.followup_observaciones = f.followupObs;
                         var itemPayload = {
@@ -609,6 +610,7 @@ window.MHRRevisionPage = (function () {
                         'condicion': 'Condición',
                         'prioridad': 'Prioridad',
                         'codigo': 'Código',
+                        'followup_status': 'Seguimiento',
                         'descripcion': 'Descripción',
                         'accion': 'Acción',
                         'observacion': 'Observación',
@@ -850,6 +852,7 @@ window.MHRRevisionPage = (function () {
                     }
                     var savedReportId = await saveToSupabase(pdfUrl);
                     if (savedReportId && typeof window.clearOfflineDraft === 'function') window.clearOfflineDraft();
+                    if (savedReportId) window.dispatchEvent(new Event('mhr:reporte-guardado'));
 
                     // Envío automático por correo (fire-and-forget; no bloquea el flujo)
                     if (savedReportId && window.MHRReportMailer) {
