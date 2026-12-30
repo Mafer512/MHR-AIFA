@@ -1,4 +1,4 @@
-const APP_VERSION = '20261230.3';
+const APP_VERSION = '20261231.1';
 const CACHE_PREFIX = 'mhr-cache-';
 const CACHE_NAME = CACHE_PREFIX + APP_VERSION;
 
@@ -26,6 +26,7 @@ const SHELL_FILES = [
     './js/pages/tableta-page.js',
     './js/pages/mapa-vivo-page.js',
     './assets/css/infracciones.css',
+    './js/ui/infraccion-fotos.js',
     './js/ui/infraccion-pdf.js',
     './js/pages/infracciones-page.js',
     './logo.png',

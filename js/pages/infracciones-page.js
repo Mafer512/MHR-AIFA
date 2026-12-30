@@ -5,7 +5,8 @@
  * Reportes: búsqueda, detalle, PDF (se arma en el equipo, no se sube) y CSV.
  * Seguimiento: cuántas infracciones lleva cada persona, por TIA o por nombre.
  *
- * Sólo se guardan datos en la tabla `infracciones`. Sin conexión, el reporte
+ * Todo se guarda en la base (`infracciones`; las fotos de la TIA y la unidad en
+ * `infracciones_fotos`, ver js/ui/infraccion-fotos.js). Sin conexión, el reporte
  * queda en este equipo y se envía solo al volver; el folio lo pone la base.
  * Permisos: vista "infracciones" (ver / capturar); anular es de administradores.
  * ==========================================================================*/
@@ -85,6 +86,8 @@
     var abierto = null;        // reporte en el detalle
     var ultimoGuardado = null; // para el PDF después de guardar
     var pads = {};
+    var F = window.MHRInfraccionFotos;
+    var fotosEspera = 0, fotosError = '';   // reportes con fotos sin enviar
 
     // ── Utilidades ───────────────────────────────────────────────────────────
     function $(q) { return seccion.querySelector(q); }
@@ -236,7 +239,7 @@
     async function enviarPendientes() {
         if (enviando || !uid() || !db() || !navigator.onLine) return;
         var l = pendientes();
-        if (!l.length) return pintarPendientes();
+        if (!l.length) return enviarFotos();
         enviando = true;
         var cambio = false;
         try {
@@ -251,6 +254,20 @@
         enviando = false;
         guardarPendientes(l.filter(function (x) { return !x.listo; }));
         if (cambio) { await cargar(true).catch(function () { }); pintarTodo(); }
+        await enviarFotos();
+    }
+
+    // Las fotos van después de su reporte; si fallan, esperan en este equipo
+    async function enviarFotos() {
+        var error = await F.enviar(pendientes().map(function (p) { return p.registro.id; }));
+        fotosError = !error || sinRed(error) ? ''
+            : F.faltaTabla(error) ? 'la base todavía no está lista para recibirlas. Avisa al administrador; no se pierden.'
+            : mensajeError(error);
+        await contarFotos();
+    }
+    async function contarFotos() {
+        var enCola = pendientes().map(function (p) { return p.registro.id; });
+        fotosEspera = (await F.pendientes()).filter(function (id) { return enCola.indexOf(id) === -1; }).length;
         pintarPendientes();
     }
 
@@ -258,6 +275,14 @@
         var caja = $('#inf-pendientes');
         if (!caja) return;
         var l = pendientes();
+        if (!l.length && fotosEspera) {
+            caja.hidden = false;
+            caja.classList.toggle('con-error', !!fotosError);
+            caja.innerHTML = '<strong>Fotos de ' + plural(fotosEspera, 'reporte', 'reportes') + ' por enviar.</strong> ' +
+                (fotosError ? 'No se pudieron enviar: ' + esc(fotosError) : 'El reporte ya está guardado; las fotos se enviarán solas al volver la conexión.') +
+                ' <button type="button" class="inf-enlace" data-reintentar>Enviar ahora</button>';
+            return;
+        }
         if (!l.length) { caja.hidden = true; return; }
         var conError = l.filter(function (x) { return x.error; });
         caja.hidden = false;
@@ -479,6 +504,7 @@
         $('#inf-hora').value = horaAhora();
         $('#inf-oficial').value = nombrePropio;
         Object.keys(pads).forEach(function (k) { pads[k].borrar(); });
+        F.limpiar();
         clearTimeout(relojBorrador);
         localStorage.removeItem(llaveBorrador());
         contarConceptos();
@@ -560,6 +586,9 @@
         btn.textContent = 'Guardando…';
         var reg = registroDelFormulario();
         var resultado;
+        var fotos = await F.tomar();
+        // Primero en el equipo: si se corta la conexión a la mitad no se pierden
+        var apartadas = await F.apartar(reg.id, fotos).then(function () { return true; }, function () { return false; });
         try {
             var r = await db().from('infracciones').insert(reg).select('folio').single();
             if (r.error && r.error.code === '23505') r = await db().from('infracciones').select('folio').eq('id', reg.id).single();
@@ -567,6 +596,7 @@
             resultado = { enLinea: true, folio: r.data.folio };
         } catch (err) {
             if (!sinRed(err)) {
+                F.descartar(reg.id);
                 btn.disabled = false;
                 btn.textContent = 'Guardar reporte';
                 var caja = $('#inf-errores');
@@ -580,9 +610,17 @@
             guardarPendientes(l);
             resultado = { enLinea: false };
         }
+        if (!apartadas) {
+            // El equipo no dejó guardarlas: sólo se pueden enviar ahora mismo
+            var fallo = resultado.enLinea ? await F.subir(reg.id, fotos) : true;
+            if (fallo) alert('El reporte se guardó, pero las fotos no: este equipo no tiene espacio para conservarlas.');
+        } else if (resultado.enLinea) {
+            await enviarFotos();
+        }
         btn.disabled = false;
         btn.textContent = 'Guardar reporte';
-        ultimoGuardado = Object.assign({}, reg, { folio: resultado.folio || '', formato: FORMATO.nombre, creado_en: new Date().toISOString() });
+        ultimoGuardado = Object.assign({}, reg, { folio: resultado.folio || '', formato: FORMATO.nombre, creado_en: new Date().toISOString(), fotos: fotos });
+        F.limpiar();
         clearTimeout(relojBorrador);
         localStorage.removeItem(llaveBorrador());
         if (resultado.enLinea) {
@@ -797,6 +835,11 @@
         return r;
     }
 
+    async function conFotos(r) {
+        if (!r.fotos) r.fotos = await F.de(r.id);
+        return r.fotos;
+    }
+
     function fila(nombre, valor) {
         return valor ? '<div><dt>' + nombre + '</dt><dd>' + valor + '</dd></div>' : '';
     }
@@ -825,6 +868,7 @@
             '</dl>' +
             '<h3 class="inf-subtitulo">Concepto de sanción</h3><ul class="inf-lista-conceptos">' +
             (r.conceptos || []).map(function (n) { return '<li><span class="inf-num">' + n + '</span>' + esc(POR_NUMERO[n].texto) + '</li>'; }).join('') + '</ul>' +
+            '<div id="inf-d-fotos"></div>' +
             '<div class="inf-firmas-ver"><figure><div class="inf-firma-img" data-img="oficial">Cargando firma…</div><figcaption>Oficial de Operación<br><strong>' + esc(r.oficial) + '</strong></figcaption></figure>' +
             '<figure><div class="inf-firma-img" data-img="infractor">' + (r.firmante === 'nadie' ? 'Se negó a firmar' : 'Cargando firma…') + '</div><figcaption>' +
             (r.firmante === 'superior' ? 'Superior jerárquico<br><strong>' + esc(r.superior) + '</strong>' : 'Infractor<br><strong>' + esc(r.infractor) + '</strong>') + '</figcaption></figure></div>';
@@ -834,6 +878,7 @@
         dlg.querySelector('#inf-d-accion').hidden = true;
         if (!dlg.open) dlg.showModal();
         dlg.scrollTop = 0;
+        pintarFotos(r);
 
         conFirmas(r).then(function () {
             if (abierto !== r) return;
@@ -843,6 +888,21 @@
             });
         }, function () {
             dlg.querySelectorAll('.inf-firma-img').forEach(function (el) { if (/Cargando/.test(el.textContent)) el.textContent = 'Sin conexión para ver la firma'; });
+        });
+    }
+
+    function pintarFotos(r) {
+        conFotos(r).then(function (fotos) {
+            if (abierto !== r) return;
+            var hay = F.TIPOS.filter(function (t) { return fotos[t[0]]; });
+            if (!hay.length) return;
+            dlg.querySelector('#inf-d-fotos').innerHTML = '<h3 class="inf-subtitulo">Fotografías</h3><div class="inf-fotos-ver">' + hay.map(function (t) {
+                return '<figure><div class="inf-foto-marco"><button type="button" class="inf-foto-ver" data-ampliar="' + t[0] + '" aria-label="Ampliar: ' + t[1] + '">' +
+                    '<img alt="' + t[1] + '" src="' + esc(fotos[t[0]]) + '"></button></div><figcaption>' + t[1] + '</figcaption></figure>';
+            }).join('') + '</div>';
+        }, function (e) {
+            if (abierto !== r) return;
+            dlg.querySelector('#inf-d-fotos').innerHTML = '<p class="inf-vacio">' + (sinRed(e) ? 'Sin conexión para ver las fotos.' : 'No se pudieron cargar las fotos.') + '</p>';
         });
     }
 
@@ -902,7 +962,12 @@
         if (!window.MHRInfraccionPdf) return alert('No se pudo preparar el PDF. Recarga la página con conexión.');
         try {
             await conFirmas(r);
-            await window.MHRInfraccionPdf.descargar(r, { conceptos: CONCEPTOS, formato: FORMATO, firmante: FIRMANTE });
+            var fotos = await conFotos(r).catch(function () { return null; });
+            await window.MHRInfraccionPdf.descargar(r, {
+                conceptos: CONCEPTOS, formato: FORMATO, firmante: FIRMANTE,
+                fotos: F.TIPOS.map(function (t) { return { titulo: t[1], imagen: fotos && fotos[t[0]] }; })
+            });
+            if (!fotos) window.mhr.toast('⚠️ El PDF salió sin las fotos: no se pudieron cargar.', 'warning');
         } catch (e) {
             alert(sinRed(e) ? 'Sin conexión: no se pudieron leer las firmas para el PDF.' : 'No se pudo crear el PDF: ' + mensajeError(e));
         }
@@ -932,6 +997,7 @@
         pintarConceptos();
         prepararPad('oficial');
         prepararPad('infractor');
+        F.iniciar({ raiz: $('#inf-fotos'), uid: uid });
 
         var form = $('#inf-form');
         form.addEventListener('submit', guardar);
@@ -1000,6 +1066,7 @@
             var b = e.target.closest('button');
             if (!b) return;
             if (b.hasAttribute('data-cerrar')) return dlg.close();
+            if (b.dataset.ampliar) return F.ampliar(abierto.fotos[b.dataset.ampliar], b.querySelector('img').alt);
             if (b.hasAttribute('data-pdf')) return abierto && descargarPdf(abierto);
             if (b.hasAttribute('data-anular')) return accionDetalle('anular');
             if (b.hasAttribute('data-firmar-superior')) return accionDetalle('firma');
@@ -1026,9 +1093,10 @@
             if (!oficial.value) oficial.value = nombre;
             contarConceptos();
             alCambiarFirmante();
+            F.recuperar();
         }
         cambiarVista(vista || (permisos.editar ? 'nuevo' : 'reportes'));
-        pintarPendientes();
+        contarFotos();
         enviarPendientes();
         cargar(true).then(pintarTodo, pintarTodo);
     }

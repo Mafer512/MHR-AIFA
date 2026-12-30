@@ -1,6 +1,7 @@
 /* ============================================================================
  * PDF del reporte de infracción (Anexo 3), igual al formato en papel.
  * Se arma en el equipo con jsPDF y se descarga: no se sube a ningún lado.
+ * Las fotos, si hay, van en una segunda hoja.
  * Lo usa js/pages/infracciones-page.js.
  * ==========================================================================*/
 (function () {
@@ -183,6 +184,28 @@
             (r.firmado_en && r.firmante === 'superior' ? ' · Firma del superior: ' + fechaHora(r.firmado_en) : '') +
             ' · Formato ' + (r.formato || F.nombre);
         doc.text(doc.splitTextToSize(pie, W)[0], X, y);
+
+        // Fotos en su propia hoja: el formato queda idéntico al de papel
+        var fotos = (cat.fotos || []).filter(function (f) { return f.imagen; });
+        if (fotos.length) {
+            doc.addPage();
+            doc.setTextColor(20);
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
+            doc.text('Anexo fotográfico', X, 16);
+            doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+            doc.text('Folio: ' + (r.folio || 'pendiente de asignar'), X + W, 16, { align: 'right' });
+            doc.text(doc.splitTextToSize(r.infractor + ' · ' + (r.tia ? 'TIA ' + r.tia : 'Sin TIA') + ' · ' + fechaCorta(r.fecha), W)[0], X, 22);
+            var yf = 32;
+            fotos.forEach(function (f) {
+                var p = doc.getImageProperties(f.imagen);
+                var k = Math.min(W / p.width, 104 / p.height);
+                doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
+                doc.text(f.titulo, X, yf);
+                doc.addImage(f.imagen, 'JPEG', X + (W - p.width * k) / 2, yf + 3, p.width * k, p.height * k);
+                yf += 118;
+            });
+            doc.setPage(1);
+        }
 
         if (r.anulada_en) {
             doc.setTextColor(200, 30, 30);

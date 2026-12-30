@@ -437,3 +437,55 @@
     .inf-firmas-ver { grid-template-columns: minmax(0, 1fr); }
     .inf-p-ultima { display: none; }
 }
+
+/* Fotos de la TIA y de la unidad (infraccion-fotos.js) */
+.inf-fotos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
+.inf-fotos-nota { margin: 0 0 12px; color: #475569; font-size: 14px; }
+.inf-foto-marco {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 16 / 10;
+    border: 1.5px dashed #94a3b8;
+    border-radius: 10px;
+    background: #f8fafd;
+    overflow: hidden;
+}
+.inf-foto.con-foto .inf-foto-marco { border-style: solid; border-color: #64748b; background: #0f172a; }
+.inf-foto[aria-busy="true"] .inf-foto-marco { opacity: .5; }
+.inf-foto-vacia { color: #64748b; font-size: 14px; }
+.inf-foto-ver { width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.inf-foto-ver img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.inf-foto-botones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
+#infracciones-section .inf-foto-boton {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 120px;
+    min-height: 46px;
+    margin: 0;
+    padding: 0 12px;
+    box-sizing: border-box;
+    border: 1px solid #c8d4e6;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--navy);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+#infracciones-section .inf-foto-boton.es-camara { border-color: var(--blue); background: #eff6ff; color: #1e40af; }
+#infracciones-section .inf-foto-boton:focus-within { outline: 3px solid #60a5fa; outline-offset: 2px; }
+#infracciones-section .inf-foto-boton input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.inf-foto [data-quitar-foto] { min-height: 44px; padding: 0 6px; color: #b91c1c; }
+.inf-fotos-ver { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+.inf-fotos-ver figure { margin: 0; }
+.inf-fotos-ver figcaption { margin-top: 6px; color: #475569; font-size: 13px; text-align: center; }
+.inf-fotos-ver .inf-foto-marco { border-style: solid; border-color: #64748b; background: #0f172a; }
+.inf-visor { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(8, 14, 29, .94); }
+.inf-visor img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.inf-visor .inf-cerrar { position: absolute; top: 12px; right: 12px; }
+@media (max-width: 420px) {
+    .inf-fotos, .inf-fotos-ver { grid-template-columns: minmax(0, 1fr); }
+}
